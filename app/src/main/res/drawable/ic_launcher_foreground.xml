@@ -4,21 +4,32 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Entire white intertwined-b mark scaled down 40% around the exact icon center. -->
+    <!-- White geometric mono-line B mark, kept at the same 40%-reduced size. -->
     <group
         android:scaleX="0.6"
         android:scaleY="0.6"
         android:pivotX="54"
         android:pivotY="54">
         <path
-            android:fillColor="#FFFFFFFF"
-            android:fillType="evenOdd"
-            android:pathData="M31,23 L43,23 L43,47 C48,41 55,37 63,37 C78,37 88,48 88,63 C88,78 77,89 62,89 C48,89 38,80 36,67 L36,89 L25,89 L25,23 Z M48,63 C48,72 54,79 63,79 C72,79 78,72 78,63 C78,54 72,47 63,47 C54,47 48,54 48,63 Z" />
+            android:fillColor="@android:color/transparent"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="3.8"
+            android:strokeLineCap="square"
+            android:strokeLineJoin="round"
+            android:pathData="M22,26 H54 C82,26 82,51 60,57 C84,63 82,88 54,88 H22" />
         <path
-            android:fillColor="#FFFFFFFF"
-            android:pathData="M53,23 L65,23 L65,44 L55,49 L53,23 Z" />
+            android:fillColor="@android:color/transparent"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="3.8"
+            android:strokeLineCap="square"
+            android:strokeLineJoin="round"
+            android:pathData="M30,37 H54 C70,37 72,51 60,57 C73,63 71,77 54,77 H30" />
         <path
-            android:fillColor="#FFFFFFFF"
-            android:pathData="M43,48 C49,39 58,34 68,35 C77,36 84,42 88,50 L79,55 C76,49 71,45 64,45 C57,45 52,49 49,55 Z" />
+            android:fillColor="@android:color/transparent"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="3.8"
+            android:strokeLineCap="square"
+            android:strokeLineJoin="round"
+            android:pathData="M39,48 H53 C60,48 62,53 60,57 C63,62 60,66 53,66 H39" />
     </group>
 </vector>
