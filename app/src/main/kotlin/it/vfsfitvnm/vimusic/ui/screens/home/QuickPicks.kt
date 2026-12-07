@@ -481,7 +481,7 @@ fun QuickPicks(
         ) {
             if (selectedDiscoveryCategory == null && selectedQuickPicksShelf == null) {
             QuickPicksSongShelf(
-                title = "SONGS FOR YOU",
+                title = "Songs For You",
                 songs = uniqueQuickPicksSongs.forYou,
                 onPlay = {
                     val items = uniqueQuickPicksSongs.forYou.take(15).map(Innertube.SongItem::asMediaItem)
