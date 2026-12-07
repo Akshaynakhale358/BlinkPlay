@@ -73,7 +73,7 @@ fun AlbumItem(
     thumbnailSizeDp: Dp,
     modifier: Modifier = Modifier,
     alternative: Boolean = false,
-    titleColor: Color = Color.Unspecified
+    titleColor: Color = Color.White
 ) {
     val (_, typography, thumbnailShape) = LocalAppearance.current
 
