@@ -123,7 +123,7 @@ fun HomePlaylists(
                         .fillMaxWidth()
                         .background(colorPalette.background0)
                 ) {
-                Header(title = "Playlists") {
+                Header(title = "Playlists", titleScale = 1.404f) {
                     SecondaryTextButton(
                         text = "New playlist",
                         onClick = { isCreatingANewPlaylist = true }
