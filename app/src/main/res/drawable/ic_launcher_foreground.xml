@@ -4,14 +4,15 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Centered Z with a compact lowercase b / music-note monogram -->
+    <!-- Centered white intertwined lowercase-b monogram; kept within adaptive icon safe area. -->
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M23,27 L84,27 L84,40 L45,69 L84,69 L84,81 L23,81 L23,68 L62,39 L23,39 Z" />
+        android:fillType="evenOdd"
+        android:pathData="M31,23 L43,23 L43,47 C48,41 55,37 63,37 C78,37 88,48 88,63 C88,78 77,89 62,89 C48,89 38,80 36,67 L36,89 L25,89 L25,23 Z M48,63 C48,72 54,79 63,79 C72,79 78,72 78,63 C78,54 72,47 63,47 C54,47 48,54 48,63 Z" />
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M70,43 L78,43 L78,57 C80,54 84,52 88,53 C96,54 100,61 99,69 C98,78 91,84 82,83 C76,82 72,78 70,73 Z M78,68 C78,73 81,76 85,76 C89,76 92,73 92,68 C92,63 89,60 85,60 C81,60 78,63 78,68 Z" />
+        android:pathData="M53,23 L65,23 L65,44 L55,49 L53,23 Z" />
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M78,31 C86,31 92,34 95,40 L88,45 C86,41 83,39 78,39 Z" />
+        android:pathData="M43,48 C49,39 58,34 68,35 C77,36 84,42 88,50 L79,55 C76,49 71,45 64,45 C57,45 52,49 49,55 Z" />
 </vector>
