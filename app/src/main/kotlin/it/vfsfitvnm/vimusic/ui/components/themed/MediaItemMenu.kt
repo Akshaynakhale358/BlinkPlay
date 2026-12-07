@@ -228,16 +228,18 @@ fun BaseMediaItemMenu(
         onHideFromDatabase = onHideFromDatabase,
         onRemoveFromPlaylist = onRemoveFromPlaylist,
         onRemoveFromQueue = onRemoveFromQueue,
-        onGoToAlbum = albumRoute::global,
-        onGoToArtist = artistRoute::global,
+        onGoToAlbum = if (isPodcastMediaItem) null else albumRoute::global,
+        onGoToArtist = if (isPodcastMediaItem) null else artistRoute::global,
         onShare = {
+            val shareUrl = if (isPodcastMediaItem) {
+                mediaItem.localConfiguration?.uri?.toString() ?: mediaItem.mediaId
+            } else {
+                "https://music.youtube.com/watch?v=${mediaItem.mediaId}"
+            }
             val sendIntent = Intent().apply {
                 action = Intent.ACTION_SEND
                 type = "text/plain"
-                putExtra(
-                    Intent.EXTRA_TEXT,
-                    "https://music.youtube.com/watch?v=${mediaItem.mediaId}"
-                )
+                putExtra(Intent.EXTRA_TEXT, shareUrl)
             }
 
             context.startActivity(Intent.createChooser(sendIntent, null))
@@ -269,6 +271,8 @@ fun MediaItemMenu(
 ) {
     val (colorPalette) = LocalAppearance.current
     val density = LocalDensity.current
+    // Podcast episodes use direct HTTP audio URLs instead of YouTube video IDs.
+    val isPodcastMediaItem = mediaItem.mediaId.startsWith("https://") || mediaItem.mediaId.startsWith("http://")
 
     var isViewingPlaylists by remember {
         mutableStateOf(false)
@@ -300,11 +304,13 @@ fun MediaItemMenu(
         mutableStateOf<Long?>(null)
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(mediaItem.mediaId, isPodcastMediaItem) {
         withContext(Dispatchers.IO) {
-            if (albumInfo == null) albumInfo = Database.songAlbumInfo(mediaItem.mediaId)
-            if (artistsInfo == null) artistsInfo = Database.songArtistInfo(mediaItem.mediaId)
-
+            // These lookups expect YouTube song IDs; a podcast's mediaId is an audio URL.
+            if (!isPodcastMediaItem) {
+                if (albumInfo == null) albumInfo = Database.songAlbumInfo(mediaItem.mediaId)
+                if (artistsInfo == null) artistsInfo = Database.songArtistInfo(mediaItem.mediaId)
+            }
             Database.likedAt(mediaItem.mediaId).collect { likedAt = it }
         }
     }
