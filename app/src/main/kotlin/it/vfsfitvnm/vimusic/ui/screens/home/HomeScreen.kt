@@ -165,14 +165,6 @@ fun HomeScreen(onPlaylistUrl: (String) -> Unit) {
                     Spacer(modifier = Modifier.height(12.dp))
                     PrimaryButton(
                         modifier = Modifier.size(48.dp),
-                        iconId = R.drawable.heart,
-                        onClick = { builtInPlaylistRoute(BuiltInPlaylist.Favorites) },
-                        transparentBackground = true,
-                        circle = true
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    PrimaryButton(
-                        modifier = Modifier.size(48.dp),
                         iconId = R.drawable.search,
                         onClick = { searchRoute("") },
                         transparentBackground = true,
