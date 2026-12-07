@@ -796,7 +796,7 @@ fun QuickPicks(
                     else -> "Long Listen"
                 }
                 selectedDiscoveryCategory != null -> selectedDiscoveryCategory!!.title.replaceFirstChar { it.uppercase() }
-                else -> "Songs for You"
+                else -> null
             }
             if (fixedSubheading != null) {
                 BasicText(
