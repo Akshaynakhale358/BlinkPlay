@@ -53,6 +53,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
 import okhttp3.Request
 import org.json.JSONObject
 import org.xmlpull.v1.XmlPullParser
@@ -72,6 +74,31 @@ private data class PodcastEpisode(
     val published: String,
     val artwork: String
 )
+
+private data class PodcastCacheEntry(
+    val savedAt: Long,
+    val podcasts: List<PodcastSearchResult>
+)
+
+private val podcastHttpClient: OkHttpClient = OkHttpClient.Builder()
+    .connectTimeout(6, TimeUnit.SECONDS)
+    .readTimeout(12, TimeUnit.SECONDS)
+    .callTimeout(18, TimeUnit.SECONDS)
+    .retryOnConnectionFailure(true)
+    .build()
+
+private val topPodcastCache = ConcurrentHashMap<String, PodcastCacheEntry>()
+private const val TOP_PODCAST_CACHE_TTL_MS = 30L * 60L * 1000L
+
+private fun cachedTopPodcasts(country: String): List<PodcastSearchResult>? {
+    val entry = topPodcastCache[country] ?: return null
+    return if (System.currentTimeMillis() - entry.savedAt < TOP_PODCAST_CACHE_TTL_MS) {
+        entry.podcasts
+    } else {
+        topPodcastCache.remove(country, entry)
+        null
+    }
+}
 
 @Composable
 fun PodcastScreen(homeResetKey: Int) {
@@ -129,21 +156,36 @@ fun PodcastScreen(homeResetKey: Int) {
         }
     }
 
+    val cachedPopularPodcasts = remember { cachedTopPodcasts("in") }
+
     LaunchedEffect(Unit) {
-        isLoading = true
         error = null
-        try {
-            val popular = withContext(Dispatchers.IO) { fetchTopPodcasts("in") }
+        if (cachedPopularPodcasts != null) {
             results.clear()
             loadedPodcastKeys.clear()
-            popular.forEach { podcast ->
+            cachedPopularPodcasts.forEach { podcast ->
                 val key = podcast.feedUrl.ifBlank { podcast.title }
                 if (loadedPodcastKeys.add(key)) results.add(podcast)
             }
+            isLoading = false
+        } else {
+            isLoading = true
+        }
+        try {
+            val popular = withContext(Dispatchers.IO) { fetchTopPodcasts("in") }
+            if (popular.isNotEmpty()) {
+                results.clear()
+                loadedPodcastKeys.clear()
+                popular.forEach { podcast ->
+                    val key = podcast.feedUrl.ifBlank { podcast.title }
+                    if (loadedPodcastKeys.add(key)) results.add(podcast)
+                }
+            } else if (results.isEmpty()) {
+                error = "आत्ता Podcasts मिळाले नाहीत. Search icon वापरून शोधा."
+            }
             nextStorefrontIndex = 1
-            if (popular.isEmpty()) error = "आत्ता Podcasts मिळाले नाहीत. Search icon वापरून शोधा."
         } catch (e: Exception) {
-            error = "Popular Podcasts load झाले नाहीत. Search icon वापरून शोधा."
+            if (results.isEmpty()) error = "Popular Podcasts load झाले नाहीत. Search icon वापरून शोधा."
         } finally {
             isLoading = false
         }
@@ -334,14 +376,16 @@ fun PodcastScreen(homeResetKey: Int) {
 
 private fun httpGet(url: String): String {
     val request = Request.Builder().url(url).header("User-Agent", "BlinkPlayPodcast/1.0").build()
-    return OkHttpClient().newCall(request).execute().use { response ->
+    return podcastHttpClient.newCall(request).execute().use { response ->
         if (!response.isSuccessful) error("HTTP ${response.code}")
         response.body?.string() ?: error("Empty response")
     }
 }
 
 private fun fetchTopPodcasts(country: String): List<PodcastSearchResult> {
-    val chart = JSONObject(httpGet("https://itunes.apple.com/$country/rss/toppodcasts/limit=200/json"))
+    cachedTopPodcasts(country)?.let { return it }
+    // A smaller first batch reduces both the chart payload and the follow-up lookup latency.
+    val chart = JSONObject(httpGet("https://itunes.apple.com/$country/rss/toppodcasts/limit=50/json"))
     val items = chart.optJSONObject("feed")?.optJSONArray("entry") ?: return emptyList()
     val ids = (0 until items.length()).mapNotNull { index ->
         items.optJSONObject(index)?.optJSONObject("id")?.optJSONObject("attributes")?.optString("im:id")?.takeIf(String::isNotBlank)
@@ -349,7 +393,7 @@ private fun fetchTopPodcasts(country: String): List<PodcastSearchResult> {
     if (ids.isEmpty()) return emptyList()
     val lookup = JSONObject(httpGet("https://itunes.apple.com/lookup?id=${ids.joinToString(",")}&entity=podcast"))
     val array = lookup.optJSONArray("results") ?: return emptyList()
-    return (0 until array.length()).mapNotNull { index ->
+    val podcasts = (0 until array.length()).mapNotNull { index ->
         val item = array.optJSONObject(index) ?: return@mapNotNull null
         val feed = item.optString("feedUrl")
         if (feed.isBlank()) return@mapNotNull null
@@ -361,6 +405,10 @@ private fun fetchTopPodcasts(country: String): List<PodcastSearchResult> {
             episodeCount = item.optInt("trackCount", 0).coerceAtLeast(0)
         )
     }
+    if (podcasts.isNotEmpty()) {
+        topPodcastCache[country] = PodcastCacheEntry(System.currentTimeMillis(), podcasts)
+    }
+    return podcasts
 }
 
 private fun searchPodcasts(term: String): List<PodcastSearchResult> {
