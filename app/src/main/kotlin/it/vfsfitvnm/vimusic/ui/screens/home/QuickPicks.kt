@@ -472,6 +472,7 @@ fun QuickPicks(
                 .background(colorPalette.background0)
                 .fillMaxSize()
                 .verticalScroll(scrollState)
+                .padding(top = if (selectedDiscoveryCategory != null || selectedQuickPicksShelf != null) 124.dp else 64.dp)
                 .padding(
                     windowInsets
                         .only(WindowInsetsSides.Bottom)
@@ -479,15 +480,6 @@ fun QuickPicks(
                 )
         ) {
             if (selectedDiscoveryCategory == null && selectedQuickPicksShelf == null) {
-            Header(
-                title = "Quick Picks",
-                modifier = Modifier
-                    .padding(endPaddingValues),
-                titleScale = 1.404f
-            )
-
-
-
             QuickPicksSongShelf(
                 title = "SONGS FOR YOU",
                 songs = uniqueQuickPicksSongs.forYou,
@@ -732,23 +724,6 @@ fun QuickPicks(
                     "long_listen" -> uniqueQuickPicksSongs.longListen
                     else -> uniqueQuickPicksSongs.longListen
                 }
-                Header(title = "Quick Picks", titleScale = 1.404f)
-                BasicText(
-                    text = shelfTitle,
-                    style = typography.m.semiBold.copy(
-                        fontSize = typography.s.fontSize,
-                        textAlign = TextAlign.End
-                    ),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp).offset(y = (-4).dp)
-                )
-                BasicText(
-                    text = "All Songs",
-                    style = typography.s.semiBold.copy(
-                        fontSize = typography.xxl.fontSize * 0.5616f,
-                        textAlign = TextAlign.End
-                    ),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp).offset(y = (-4).dp)
-                )
                 QuickPicksSongShelf(
                     title = "All Songs",
                     songs = shelfSongs,
@@ -773,23 +748,6 @@ fun QuickPicks(
                 }
             } else {
                 val category = selectedDiscoveryCategory!!
-                Header(title = "Quick Picks", titleScale = 1.404f)
-                BasicText(
-                    text = category.title.replaceFirstChar { it.uppercase() },
-                    style = typography.m.semiBold.copy(
-                        fontSize = typography.s.fontSize,
-                        textAlign = TextAlign.End
-                    ),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp).offset(y = (-4).dp)
-                )
-                BasicText(
-                    text = "All Songs",
-                    style = typography.s.semiBold.copy(
-                        fontSize = typography.xxl.fontSize * 0.5616f,
-                        textAlign = TextAlign.End
-                    ),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp).offset(y = (-4).dp)
-                )
                 QuickPicksSongShelf(
                     title = "All Songs",
                     songs = uniqueQuickPicksSongs.discovery[category.key] ?: uniqueQuickPicksSongs.calm[category.key].orEmpty(),
@@ -815,6 +773,42 @@ fun QuickPicks(
                 }
             }
         }
+        Column(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .background(colorPalette.background0)
+        ) {
+            Header(
+                title = "Quick Picks",
+                modifier = Modifier.padding(endPaddingValues),
+                titleScale = 1.404f
+            )
+            val fixedSubheading = when {
+                selectedQuickPicksShelf != null -> when (selectedQuickPicksShelf) {
+                    "for_you" -> "Songs for You"
+                    "trending" -> "Trending Songs"
+                    "top" -> "Top Songs"
+                    "new" -> "New Releases"
+                    else -> "Long Listen"
+                }
+                selectedDiscoveryCategory != null -> selectedDiscoveryCategory!!.title.replaceFirstChar { it.uppercase() }
+                else -> null
+            }
+            if (fixedSubheading != null) {
+                BasicText(
+                    text = fixedSubheading,
+                    style = typography.m.semiBold.copy(fontSize = typography.s.fontSize, textAlign = TextAlign.End),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp)
+                )
+                BasicText(
+                    text = "All Songs",
+                    style = typography.s.semiBold.copy(fontSize = typography.xxl.fontSize * 0.5616f, textAlign = TextAlign.End),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp)
+                )
+            }
+        }
+
         if (scrollState.value > 300) {
             BasicText(
                 text = "↑",
