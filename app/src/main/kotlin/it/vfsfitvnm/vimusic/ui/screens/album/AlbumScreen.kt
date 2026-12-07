@@ -3,6 +3,7 @@ package it.vfsfitvnm.vimusic.ui.screens.album
 import android.content.Intent
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
@@ -118,16 +119,20 @@ fun AlbumScreen(browseId: String) {
         host {
             val headerContent: @Composable (textButton: (@Composable () -> Unit)?) -> Unit =
                 { textButton ->
+                    val (colorPalette) = LocalAppearance.current
                     if (album?.timestamp == null) {
                         HeaderPlaceholder(
                             modifier = Modifier
+                                .background(colorPalette.background0)
                                 .shimmer()
                         )
                     } else {
-                        val (colorPalette) = LocalAppearance.current
                         val context = LocalContext.current
 
-                        Header(title = album?.title ?: "Unknown") {
+                        Header(
+                            title = album?.title ?: "Unknown",
+                            modifier = Modifier.background(colorPalette.background0)
+                        ) {
                             textButton?.invoke()
 
                             Spacer(
