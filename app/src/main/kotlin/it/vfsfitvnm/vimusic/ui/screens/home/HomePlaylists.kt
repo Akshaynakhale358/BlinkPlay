@@ -9,7 +9,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,7 +20,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -102,7 +103,52 @@ fun HomePlaylists(
 
     val lazyGridState = rememberLazyGridState()
 
-    Box {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colorPalette.background0)
+    ) {
+        // Keep the page title and playlist controls fixed; only the playlist grid scrolls.
+        Header(title = "Playlists", titleScale = 1.404f)
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 8.dp)
+        ) {
+            SecondaryTextButton(
+                text = "New playlist",
+                onClick = { isCreatingANewPlaylist = true }
+            )
+
+            Spacer(modifier = Modifier.weight(1f))
+
+            HeaderIconButton(
+                icon = R.drawable.medical,
+                color = if (sortBy == PlaylistSortBy.SongCount) colorPalette.text else colorPalette.textDisabled,
+                onClick = { sortBy = PlaylistSortBy.SongCount }
+            )
+            HeaderIconButton(
+                icon = R.drawable.text,
+                color = if (sortBy == PlaylistSortBy.Name) colorPalette.text else colorPalette.textDisabled,
+                onClick = { sortBy = PlaylistSortBy.Name }
+            )
+            HeaderIconButton(
+                icon = R.drawable.time,
+                color = if (sortBy == PlaylistSortBy.DateAdded) colorPalette.text else colorPalette.textDisabled,
+                onClick = { sortBy = PlaylistSortBy.DateAdded }
+            )
+            Spacer(modifier = Modifier.width(2.dp))
+            HeaderIconButton(
+                icon = R.drawable.arrow_up,
+                color = colorPalette.text,
+                onClick = { sortOrder = !sortOrder },
+                modifier = Modifier.graphicsLayer { rotationZ = sortOrderIconRotation }
+            )
+        }
+
         LazyVerticalGrid(
             state = lazyGridState,
             columns = GridCells.Adaptive(Dimensions.thumbnails.song * 2 + Dimensions.itemsVerticalPadding * 2),
@@ -114,62 +160,10 @@ fun HomePlaylists(
                 alignment = Alignment.CenterHorizontally
             ),
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
+                .weight(1f)
                 .background(colorPalette.background0)
         ) {
-            item(key = "header", span = { GridItemSpan(maxLineSpan) }) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(colorPalette.background0)
-                ) {
-                Header(title = "Playlists", titleScale = 1.404f) {
-                    SecondaryTextButton(
-                        text = "New playlist",
-                        onClick = { isCreatingANewPlaylist = true }
-                    )
-
-                    Spacer(
-                        modifier = Modifier
-                            .weight(1f)
-                    )
-
-                    HeaderIconButton(
-                        icon = R.drawable.medical,
-                        color = if (sortBy == PlaylistSortBy.SongCount) colorPalette.text else colorPalette.textDisabled,
-                        onClick = { sortBy = PlaylistSortBy.SongCount }
-                    )
-
-                    HeaderIconButton(
-                        icon = R.drawable.text,
-                        color = if (sortBy == PlaylistSortBy.Name) colorPalette.text else colorPalette.textDisabled,
-                        onClick = { sortBy = PlaylistSortBy.Name }
-                    )
-
-                    HeaderIconButton(
-                        icon = R.drawable.time,
-                        color = if (sortBy == PlaylistSortBy.DateAdded) colorPalette.text else colorPalette.textDisabled,
-                        onClick = { sortBy = PlaylistSortBy.DateAdded }
-                    )
-
-                    Spacer(
-                        modifier = Modifier
-                            .width(2.dp)
-                    )
-
-                    HeaderIconButton(
-                        icon = R.drawable.arrow_up,
-                        color = colorPalette.text,
-                        onClick = { sortOrder = !sortOrder },
-                        modifier = Modifier
-                            .graphicsLayer { rotationZ = sortOrderIconRotation }
-                    )
-                }
-                }
-            }
-
-
-
             item(key = "favorites") {
                 PlaylistItem(
                     icon = R.drawable.heart,
