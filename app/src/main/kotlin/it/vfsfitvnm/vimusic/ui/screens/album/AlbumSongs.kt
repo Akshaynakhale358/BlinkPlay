@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -90,13 +91,15 @@ fun AlbumSongs(
                     .background(colorPalette.background0)
                     .fillMaxSize()
             ) {
-                item(
+                stickyHeader(
                     key = "header",
                     contentType = 0
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        headerContent {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                    headerContent {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
                                 Box(
                                     contentAlignment = Alignment.Center,
                                     modifier = Modifier
@@ -125,8 +128,11 @@ fun AlbumSongs(
                             )
                             }
                         }
+                }
 
-                        if (!isLandscape) {
+                if (!isLandscape) {
+                    item(key = "album-thumbnail") {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             thumbnailContent()
                         }
                     }
