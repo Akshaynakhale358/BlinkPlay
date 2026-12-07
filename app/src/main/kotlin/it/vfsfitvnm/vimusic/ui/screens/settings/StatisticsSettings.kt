@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -38,13 +40,20 @@ fun StatisticsSettings() {
         modifier = Modifier
             .background(colorPalette.background0)
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
             .padding(
                 LocalPlayerAwareWindowInsets.current
                     .only(WindowInsetsSides.Vertical + WindowInsetsSides.End)
                     .asPaddingValues()
             )
     ) {
+        Header(title = "Statistics")
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+        ) {
         SettingsEntryGroupText(title = "LISTENING")
 
         SettingsDescription(text = "Time listened\n${formatPlayTime(totalPlayTimeMs)}")
@@ -63,20 +72,6 @@ fun StatisticsSettings() {
             text = "These figures are counted on this device from your own playback history. " +
                 "Nothing here is uploaded or shared."
         )
+        }
     }
-}
-
-/** Reads as "3d 4h 12m" rather than a raw millisecond count. */
-private fun formatPlayTime(millis: Long): String {
-    if (millis <= 0) return "Nothing yet"
-
-    val days = TimeUnit.MILLISECONDS.toDays(millis)
-    val hours = TimeUnit.MILLISECONDS.toHours(millis) % 24
-    val minutes = TimeUnit.MILLISECONDS.toMinutes(millis) % 60
-
-    return buildList {
-        if (days > 0) add("${days}d")
-        if (hours > 0) add("${hours}h")
-        if (minutes > 0 || isEmpty()) add("${minutes}m")
-    }.joinToString(" ")
 }
