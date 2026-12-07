@@ -204,7 +204,7 @@ fun SettingsDescription(
 
     BasicText(
         text = text,
-        style = typography.xxs.secondary,
+        style = typography.xs.secondary,
         modifier = modifier
             .padding(start = 16.dp)
             .padding(horizontal = 16.dp, vertical = 8.dp)
@@ -220,7 +220,7 @@ fun ImportantSettingsDescription(
 
     BasicText(
         text = text,
-        style = typography.xxs.semiBold.color(colorPalette.red),
+        style = typography.xs.semiBold.color(colorPalette.red),
         modifier = modifier
             .padding(start = 16.dp)
             .padding(horizontal = 16.dp, vertical = 8.dp)
@@ -236,7 +236,7 @@ fun SettingsEntryGroupText(
 
     BasicText(
         text = title.uppercase(),
-        style = typography.xxs.semiBold.copy(colorPalette.accent),
+        style = typography.xs.semiBold.copy(colorPalette.accent),
         modifier = modifier
             .padding(start = 16.dp)
             .padding(horizontal = 16.dp)
