@@ -19,7 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import it.vfsfitvnm.innertube.Innertube
@@ -40,7 +39,6 @@ import it.vfsfitvnm.vimusic.utils.semiBold
 fun ArtistHeader(
     artistPage: Innertube.ArtistPage?,
     thumbnailUrl: String?,
-    name: String?,
     modifier: Modifier = Modifier,
     actions: @Composable () -> Unit = {}
 ) {
@@ -87,13 +85,6 @@ fun ArtistHeader(
                     }
                     .padding(start = 16.dp, end = 16.dp, top = 48.dp, bottom = 12.dp)
             ) {
-                BasicText(
-                    text = name ?: "Unknown",
-                    style = typography.xxl.semiBold.color(colorPalette.text),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-
                 subscribers?.let {
                     BasicText(
                         text = "$it subscribers",
