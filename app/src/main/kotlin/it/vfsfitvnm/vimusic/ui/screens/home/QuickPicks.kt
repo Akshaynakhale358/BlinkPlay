@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import coil.compose.AsyncImage
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.zIndex
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.text.style.TextAlign
@@ -777,7 +778,9 @@ fun QuickPicks(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
-                .background(colorPalette.background0)
+                // Keep the fixed page header opaque so scrolling rows never show through it.
+                .background(Color(0xFF000000))
+                .zIndex(1f)
         ) {
             Header(
                 title = "Quick Picks",
