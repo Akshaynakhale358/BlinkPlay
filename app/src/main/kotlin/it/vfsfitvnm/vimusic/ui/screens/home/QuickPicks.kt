@@ -1922,6 +1922,10 @@ private suspend fun fetchSongsByCategoryWithFallback(query: String): List<Innert
     val collected = mutableListOf<Innertube.SongItem>()
     for (attempt in attempts) {
         collected += runCatching { fetchSongsByCategory(attempt) }.getOrDefault(emptyList())
+        // The primary Song search already checks the Video tab when its result is
+        // sparse. Avoid a second, near-duplicate network search when enough songs
+        // have already arrived; retry only genuinely sparse results.
+        if (collected.distinctBy(Innertube.SongItem::key).size >= 5) break
     }
     return collected.distinctBy(Innertube.SongItem::key)
 }
