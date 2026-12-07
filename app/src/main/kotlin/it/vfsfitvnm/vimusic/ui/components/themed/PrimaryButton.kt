@@ -77,7 +77,6 @@ fun MiniPlayerActionButton(
     val coroutineScope = rememberCoroutineScope()
 
     // Show the launcher only while the player sheet is dismissed.
-    if (playerSheetState?.isDismissed != true) return
 
     PrimaryButton(
         iconId = R.drawable.play,
