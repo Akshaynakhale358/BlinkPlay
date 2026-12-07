@@ -114,7 +114,7 @@ fun MiniPlayerActionButton(
                     ) player.prepare()
                     player.play()
                 }
-                playerSheetState.expandSoft()
+                playerSheetState?.expandSoft()
             } else {
                 // Only when the queue is truly empty, choose a random song.
                 coroutineScope.launch {
@@ -142,9 +142,9 @@ fun MiniPlayerActionButton(
                                 videoId = mediaItem.mediaId
                             )
                         )
-                        playerSheetState.expandSoft()
+                        playerSheetState?.expandSoft()
                     } else {
-                        playerSheetState.expandSoft()
+                        playerSheetState?.expandSoft()
                     }
                 }
             }
