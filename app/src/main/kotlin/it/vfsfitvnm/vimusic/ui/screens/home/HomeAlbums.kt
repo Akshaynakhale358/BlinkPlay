@@ -319,8 +319,14 @@ fun HomeAlbums(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = 96.dp)
         ) {
-            item {
-                Header(title = "Albums", titleScale = 1.404f) {}
+            stickyHeader(key = "albums-header") {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(colorPalette.background0)
+                ) {
+                    Header(title = "Albums", titleScale = 1.404f) {}
+                }
             }
             items(shelves, key = { it.key }) { shelf ->
                 val albums = shelfAlbums[shelf.key].orEmpty()
