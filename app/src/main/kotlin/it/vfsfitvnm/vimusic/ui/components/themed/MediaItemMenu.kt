@@ -202,8 +202,10 @@ fun BaseMediaItemMenu(
     onRemoveFromPlaylist: (() -> Unit)? = null,
     onHideFromDatabase: (() -> Unit)? = null,
     onRemoveFromQuickPicks: (() -> Unit)? = null,
-) {
+ ) {
     val context = LocalContext.current
+    // Podcast episodes use direct HTTP audio URLs instead of YouTube video IDs.
+    val isPodcastMediaItem = mediaItem.mediaId.startsWith("https://") || mediaItem.mediaId.startsWith("http://")
 
     MediaItemMenu(
         mediaItem = mediaItem,
