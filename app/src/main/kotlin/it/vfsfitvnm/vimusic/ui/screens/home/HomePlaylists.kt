@@ -96,7 +96,7 @@ fun HomePlaylists(
         animationSpec = tween(durationMillis = 400, easing = LinearEasing)
     )
 
-    val thumbnailSizeDp = 108.dp
+    val thumbnailSizeDp = 92.dp
     val thumbnailSizePx = thumbnailSizeDp.px
 
     val lazyGridState = rememberLazyGridState()
