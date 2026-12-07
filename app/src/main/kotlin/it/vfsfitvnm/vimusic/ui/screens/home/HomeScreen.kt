@@ -7,7 +7,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.zIndex
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -135,6 +140,11 @@ fun HomeScreen(onPlaylistUrl: (String) -> Unit) {
                 defaultValue = 0
             )
 
+            // Keep already-open non-podcast tabs composed so their loaded data and
+            // scroll positions stay in memory when switching navigation tabs.
+            // Podcast remains lifecycle-identical and is composed only while selected.
+            val visitedHomeTabs = remember { mutableStateOf(setOf(tabIndex).filter { it != 5 }.toSet()) }
+
             Scaffold(
                 topIconButtonId = R.drawable.equalizer,
                 onTopIconButtonClick = { settingsRoute() },
@@ -150,6 +160,7 @@ fun HomeScreen(onPlaylistUrl: (String) -> Unit) {
                         }
                     } else {
                         if (newIndex == 5) podcastHomeResetKey.value += 1
+                        else visitedHomeTabs.value = visitedHomeTabs.value + newIndex
                         saveTabChanged(newIndex)
                     }
                 },
@@ -175,41 +186,56 @@ fun HomeScreen(onPlaylistUrl: (String) -> Unit) {
                     Spacer(modifier = Modifier.height(8.dp))
                 }
             ) { currentTabIndex ->
-                saveableStateHolder.SaveableStateProvider(key = currentTabIndex) {
-                    when (currentTabIndex) {
-                        0 -> QuickPicks(
-                            homeResetKey = quickPicksHomeResetKey.value,
-                            onAlbumClick = { albumRoute(it) },
-                            onArtistClick = { artistRoute(it) },
-                            onPlaylistClick = { playlistRoute(it) },
-                            onSearchClick = { searchRoute("") }
-                        )
+                Box(modifier = Modifier.fillMaxSize()) {
+                    visitedHomeTabs.value.forEach { tab ->
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer { alpha = if (currentTabIndex == tab) 1f else 0f }
+                                .zIndex(if (currentTabIndex == tab) 1f else 0f)
+                        ) {
+                            saveableStateHolder.SaveableStateProvider(key = tab) {
+                                when (tab) {
+                                    0 -> QuickPicks(
+                                        homeResetKey = quickPicksHomeResetKey.value,
+                                        onAlbumClick = { albumRoute(it) },
+                                        onArtistClick = { artistRoute(it) },
+                                        onPlaylistClick = { playlistRoute(it) },
+                                        onSearchClick = { searchRoute("") }
+                                    )
 
-                        1 -> HomeSongs(
-                            homeResetKey = songsHomeResetKey.value,
-                            onSearchClick = { searchRoute("") },
-                            onPlaylistClick = { playlistRoute(it) }
-                        )
+                                    1 -> HomeSongs(
+                                        homeResetKey = songsHomeResetKey.value,
+                                        onSearchClick = { searchRoute("") },
+                                        onPlaylistClick = { playlistRoute(it) }
+                                    )
 
-                        2 -> HomePlaylists(
-                            onBuiltInPlaylist = { builtInPlaylistRoute(it) },
-                            onPlaylistClick = { localPlaylistRoute(it.id) },
-                            onSearchClick = { searchRoute("") }
-                        )
+                                    2 -> HomePlaylists(
+                                        onBuiltInPlaylist = { builtInPlaylistRoute(it) },
+                                        onPlaylistClick = { localPlaylistRoute(it.id) },
+                                        onSearchClick = { searchRoute("") }
+                                    )
 
-                        3 -> HomeAlbums(
-                            homeResetKey = albumsHomeResetKey.value,
-                            onAlbumClick = { albumRoute(it) },
-                            onSearchClick = { searchRoute("") }
-                        )
+                                    3 -> HomeAlbums(
+                                        homeResetKey = albumsHomeResetKey.value,
+                                        onAlbumClick = { albumRoute(it) },
+                                        onSearchClick = { searchRoute("") }
+                                    )
 
-                        4 -> HomeArtistList(
-                            homeResetKey = artistsHomeResetKey.value,
-                            onArtistClick = { artistRoute(it) },
-                            onSearchClick = { searchRoute("") }
-                        )
+                                    4 -> HomeArtistList(
+                                        homeResetKey = artistsHomeResetKey.value,
+                                        onArtistClick = { artistRoute(it) },
+                                        onSearchClick = { searchRoute("") }
+                                    )
+                                }
+                            }
+                        }
+                    }
 
-                        5 -> key(podcastHomeResetKey.value) { PodcastScreen(homeResetKey = podcastHomeResetKey.value) }
+                    if (currentTabIndex == 5) {
+                        key(podcastHomeResetKey.value) {
+                            PodcastScreen(homeResetKey = podcastHomeResetKey.value)
+                        }
                     }
                 }
             }
