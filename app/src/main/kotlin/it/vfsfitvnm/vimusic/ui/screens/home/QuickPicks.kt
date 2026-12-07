@@ -937,7 +937,7 @@ private fun QuickPicksSongShelf(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween
         ) {
-            BasicText(text = title, style = typography.s.semiBold, modifier = Modifier.weight(1f))
+            BasicText(text = title, style = typography.s.semiBold.copy(color = Color.White), modifier = Modifier.weight(1f))
             if (onPlay != null || onViewAll != null) {
                 Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                     onPlay?.let { action ->
