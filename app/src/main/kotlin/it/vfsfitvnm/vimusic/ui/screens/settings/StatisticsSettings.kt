@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -75,4 +74,9 @@ fun StatisticsSettings() {
         )
         }
     }
+}
+private fun formatPlayTime(milliseconds: Long): String {
+    val hours = TimeUnit.MILLISECONDS.toHours(milliseconds)
+    val minutes = TimeUnit.MILLISECONDS.toMinutes(milliseconds) % 60
+    return if (hours > 0) "${hours}h ${minutes}m" else "${minutes}m"
 }
