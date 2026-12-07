@@ -779,7 +779,7 @@ fun QuickPicks(
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
                 // Keep the fixed page header opaque so scrolling rows never show through it.
-                .background(Color(0xFF000000))
+                .background(colorPalette.background0)
                 .zIndex(1f)
         ) {
             Header(
