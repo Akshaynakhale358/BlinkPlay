@@ -877,7 +877,7 @@ private fun QuickPicksSectionHeader(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween
     ) {
-        BasicText(text = title, style = typography.s.semiBold, modifier = Modifier.weight(1f))
+        BasicText(text = title, style = typography.s.semiBold.copy(color = Color.White), modifier = Modifier.weight(1f))
         Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
                 contentAlignment = Alignment.Center,
