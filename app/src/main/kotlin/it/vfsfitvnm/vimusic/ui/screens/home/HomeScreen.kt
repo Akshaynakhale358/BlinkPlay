@@ -88,8 +88,7 @@ fun HomeScreen(onPlaylistUrl: (String) -> Unit) {
 
         builtInPlaylistRoute { builtInPlaylist ->
             BuiltInPlaylistScreen(
-                builtInPlaylist = builtInPlaylist,
-                onPlaylistClick = { playlistId -> localPlaylistRoute(playlistId) }
+                builtInPlaylist = builtInPlaylist
             )
         }
 
@@ -144,21 +143,22 @@ fun HomeScreen(onPlaylistUrl: (String) -> Unit) {
                         when (newIndex) {
                             0 -> quickPicksHomeResetKey.value += 1
                             1 -> songsHomeResetKey.value += 1
-                            2 -> albumsHomeResetKey.value += 1
-                            3 -> artistsHomeResetKey.value += 1
-                            4 -> podcastHomeResetKey.value += 1
+                            3 -> albumsHomeResetKey.value += 1
+                            4 -> artistsHomeResetKey.value += 1
+                            5 -> podcastHomeResetKey.value += 1
                         }
                     } else {
-                        if (newIndex == 4) podcastHomeResetKey.value += 1
+                        if (newIndex == 5) podcastHomeResetKey.value += 1
                         saveTabChanged(newIndex)
                     }
                 },
                 tabColumnContent = { Item ->
                     Item(0, "Quick Picks", R.drawable.sparkles)
                     Item(1, "Songs", R.drawable.musical_notes)
-                    Item(2, "Albums", R.drawable.disc)
-                    Item(3, "Artists", R.drawable.person)
-                    Item(4, "Podcast", R.drawable.disc)
+                    Item(2, "Playlists", R.drawable.playlist)
+                    Item(3, "Albums", R.drawable.disc)
+                    Item(4, "Artists", R.drawable.person)
+                    Item(5, "Podcast", R.drawable.disc)
                 },
                 bottomContent = {
                     Spacer(modifier = Modifier.height(12.dp))
@@ -196,19 +196,25 @@ fun HomeScreen(onPlaylistUrl: (String) -> Unit) {
                             onPlaylistClick = { playlistRoute(it) }
                         )
 
-                        2 -> HomeAlbums(
+                        2 -> HomePlaylists(
+                            onBuiltInPlaylist = { builtInPlaylistRoute(it) },
+                            onPlaylistClick = { localPlaylistRoute(it.id) },
+                            onSearchClick = { searchRoute("") }
+                        )
+
+                        3 -> HomeAlbums(
                             homeResetKey = albumsHomeResetKey.value,
                             onAlbumClick = { albumRoute(it) },
                             onSearchClick = { searchRoute("") }
                         )
 
-                        3 -> HomeArtistList(
+                        4 -> HomeArtistList(
                             homeResetKey = artistsHomeResetKey.value,
                             onArtistClick = { artistRoute(it) },
                             onSearchClick = { searchRoute("") }
                         )
 
-                        4 -> key(podcastHomeResetKey.value) { PodcastScreen(homeResetKey = podcastHomeResetKey.value) }
+                        5 -> key(podcastHomeResetKey.value) { PodcastScreen(homeResetKey = podcastHomeResetKey.value) }
                     }
                 }
             }
