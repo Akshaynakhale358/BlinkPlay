@@ -146,3 +146,5 @@ dependencies {
 }
 
 // App launcher branding: BlinkPlay.
+
+// Rebuild with 40% smaller centered launcher logo.
