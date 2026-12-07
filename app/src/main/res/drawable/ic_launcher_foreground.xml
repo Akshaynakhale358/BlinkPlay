@@ -4,16 +4,14 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <group
-        android:scaleX="0.6"
-        android:scaleY="0.6"
-        android:pivotX="48"
-        android:pivotY="53">
-        <path
-            android:fillColor="#ffffffff"
-            android:pathData="M44,26 L80,26 L54,55 L80,55 L76,64 L48,64 L48,57 L66,35 L44,35 Z" />
-        <path
-            android:fillColor="#ffffffff"
-            android:pathData="M42,26 L47,26 L47,64 C47,73 40,80 31,80 C22,80 16,74 16,66 C16,57 23,51 32,51 C36,51 39,52 42,55 Z" />
-    </group>
+    <!-- Centered Z with a compact lowercase b / music-note monogram -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M23,27 L84,27 L84,40 L45,69 L84,69 L84,81 L23,81 L23,68 L62,39 L23,39 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M70,43 L78,43 L78,57 C80,54 84,52 88,53 C96,54 100,61 99,69 C98,78 91,84 82,83 C76,82 72,78 70,73 Z M78,68 C78,73 81,76 85,76 C89,76 92,73 92,68 C92,63 89,60 85,60 C81,60 78,63 78,68 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M78,31 C86,31 92,34 95,40 L88,45 C86,41 83,39 78,39 Z" />
 </vector>
