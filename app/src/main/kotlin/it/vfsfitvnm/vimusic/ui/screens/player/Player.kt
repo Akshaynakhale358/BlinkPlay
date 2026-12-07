@@ -38,6 +38,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -204,7 +205,7 @@ fun Player(
                 ) {
                     BasicText(
                         text = mediaItem.mediaMetadata.title?.toString() ?: "",
-                        style = typography.xs.semiBold,
+                        style = typography.xs.semiBold.copy(color = Color.White),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
