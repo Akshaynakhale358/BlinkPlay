@@ -2,7 +2,18 @@ package it.vfsfitvnm.vimusic.ui.screens.album
 
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -85,13 +96,34 @@ fun AlbumSongs(
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         headerContent {
-                            SecondaryTextButton(
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .size(32.dp)
+                                        .clip(CircleShape)
+                                        .border(1.dp, Color.White.copy(alpha = 0.7f), CircleShape)
+                                        .background(Color.White.copy(alpha = 0.14f))
+                                        .clickable(enabled = songs.isNotEmpty()) {
+                                            binder?.stopRadio()
+                                            binder?.player?.forcePlayFromBeginning(songs.map(Song::asMediaItem))
+                                        }
+                                ) {
+                                    Image(
+                                        painter = painterResource(R.drawable.play),
+                                        contentDescription = "Play album",
+                                        colorFilter = ColorFilter.tint(Color.White),
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                }
+                                SecondaryTextButton(
                                 text = "Enqueue",
                                 enabled = songs.isNotEmpty(),
                                 onClick = {
                                     binder?.player?.enqueue(songs.map(Song::asMediaItem))
                                 }
                             )
+                            }
                         }
 
                         if (!isLandscape) {
