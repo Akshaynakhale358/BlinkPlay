@@ -75,7 +75,7 @@ private data class PodcastEpisode(
 
 @Composable
 fun PodcastScreen(homeResetKey: Int) {
-    val (_, typography) = LocalAppearance.current
+    val (colorPalette, typography) = LocalAppearance.current
     val binder = LocalPlayerServiceBinder.current
     var searchText by remember { mutableStateOf("") }
     var searchOpen by remember { mutableStateOf(false) }
@@ -175,7 +175,7 @@ fun PodcastScreen(homeResetKey: Int) {
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().background(Color.Black).padding(horizontal = 18.dp, vertical = 16.dp),
+        modifier = Modifier.fillMaxSize().background(colorPalette.background0).padding(horizontal = 18.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Header(
