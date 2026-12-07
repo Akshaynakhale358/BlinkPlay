@@ -155,32 +155,36 @@ fun HomeAlbums(
         shelfAlbums = removeDuplicateAlbumsAcrossShelves(shelves, firstPaint)
         loading = false
 
-        val additionalAlbums = withContext(Dispatchers.IO) {
-            coroutineScope {
-                shelves.map { shelf ->
-                    async {
-                        val results = languageQueries.drop(1).map { languageQuery ->
-                            async {
-                                runCatching {
-                                    Innertube.searchPage(
-                                        body = SearchBody(
-                                            context = context,
-                                            query = "$languageQuery ${shelf.query}",
-                                            params = Innertube.SearchFilter.Album.value
-                                        ),
-                                        fromMusicShelfRendererContent = Innertube.AlbumItem::from
-                                    )?.getOrNull()?.items.orEmpty()
-                                }.getOrDefault(emptyList())
-                            }
-                        }.awaitAll().flatten()
-                        shelf.key to results.distinctBy { it.key }
-                    }
-                }.awaitAll().toMap()
+        // Keep the first four Hindi shelves responsive. Regional/English enrichment
+        // runs one request at a time and stops as soon as a shelf has enough unique albums,
+        // so background work cannot flood YouTube Music while the user opens another page.
+        val mergedShelves = firstPaint.toMutableMap()
+        for (shelf in shelves) {
+            val initial = mergedShelves[shelf.key].orEmpty()
+            if (initial.size >= 15) continue
+
+            val additional = mutableListOf<Innertube.AlbumItem>()
+            for (languageQuery in languageQueries.drop(1)) {
+                val next = withContext(Dispatchers.IO) {
+                    runCatching {
+                        Innertube.searchPage(
+                            body = SearchBody(
+                                context = context,
+                                query = "$languageQuery ${shelf.query}",
+                                params = Innertube.SearchFilter.Album.value
+                            ),
+                            fromMusicShelfRendererContent = Innertube.AlbumItem::from
+                        )?.getOrNull()?.items.orEmpty()
+                    }.getOrDefault(emptyList())
+                }
+                additional += next
+                val combined = (initial + additional)
+                    .distinctBy { it.info?.endpoint?.browseId ?: it.key }
+                    .take(15)
+                mergedShelves[shelf.key] = combined
+                shelfAlbums = removeDuplicateAlbumsAcrossShelves(shelves, mergedShelves)
+                if (combined.size >= 15) break
             }
-        }
-        val mergedShelves = shelves.associate { shelf ->
-            shelf.key to (firstPaint[shelf.key].orEmpty() + additionalAlbums[shelf.key].orEmpty())
-                .distinctBy { it.info?.endpoint?.browseId ?: it.key }.take(15)
         }
         shelfAlbums = removeDuplicateAlbumsAcrossShelves(shelves, mergedShelves)
     }
