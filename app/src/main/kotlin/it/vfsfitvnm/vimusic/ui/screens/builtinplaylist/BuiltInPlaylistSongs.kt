@@ -149,6 +149,7 @@ fun BuiltInPlaylistSongs(builtInPlaylist: BuiltInPlaylist, onPlaylistClick: (Lon
                         playlist = playlistPreview,
                         thumbnailSizeDp = thumbnailSizeDp,
                         thumbnailSizePx = thumbnailSize,
+                        alternative = true,
                         modifier = Modifier.clickable {
                             onPlaylistClick(playlistPreview.playlist.id)
                         }
