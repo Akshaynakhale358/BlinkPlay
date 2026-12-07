@@ -103,11 +103,12 @@ fun HomePlaylists(
 
     val lazyGridState = rememberLazyGridState()
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(colorPalette.background0)
-    ) {
+    Box {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(colorPalette.background0)
+        ) {
         // Keep the page title and playlist controls fixed; only the playlist grid scrolls.
         Header(title = "Playlists", titleScale = 1.404f)
 
@@ -203,6 +204,8 @@ fun HomePlaylists(
                         .animateItem()
                 )
             }
+        }
+
         }
 
         FloatingActionsContainerWithScrollToTop(
