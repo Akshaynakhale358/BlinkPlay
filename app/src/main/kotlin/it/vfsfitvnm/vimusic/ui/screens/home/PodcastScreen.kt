@@ -209,7 +209,6 @@ fun PodcastScreen(homeResetKey: Int) {
                     label = { Text("Search podcasts", color = Color.White) },
                     singleLine = true,
                     textStyle = typography.m.copy(color = Color.White),
-                    cursorBrush = androidx.compose.ui.graphics.SolidColor(Color.White),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = Color.White,
                         unfocusedTextColor = Color.White,
