@@ -88,7 +88,8 @@ fun HomeScreen(onPlaylistUrl: (String) -> Unit) {
 
         builtInPlaylistRoute { builtInPlaylist ->
             BuiltInPlaylistScreen(
-                builtInPlaylist = builtInPlaylist
+                builtInPlaylist = builtInPlaylist,
+                onPlaylistClick = { playlistId -> localPlaylistRoute(playlistId) }
             )
         }
 
