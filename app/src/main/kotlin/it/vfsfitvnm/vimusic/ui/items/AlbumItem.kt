@@ -96,7 +96,7 @@ fun AlbumItem(
         ItemInfoContainer {
             BasicText(
                 text = title ?: "",
-                style = typography.xs.semiBold.copy(color = titleColor),
+                style = typography.xs.semiBold.copy(color = if (titleColor == Color.Unspecified) Color.White else titleColor),
                 maxLines = if (alternative) 1 else 2,
                 overflow = TextOverflow.Ellipsis,
             )
