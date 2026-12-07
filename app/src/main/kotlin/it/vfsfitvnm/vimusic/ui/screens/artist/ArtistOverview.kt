@@ -91,23 +91,29 @@ fun ArtistOverview(
     LayoutWithAdaptiveThumbnail(thumbnailContent = thumbnailContent) {
         Box {
             Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
                     .background(colorPalette.background0)
                     .fillMaxSize()
-                    .verticalScroll(scrollState)
-                    .padding(
-                        windowInsets
-                            .only(WindowInsetsSides.Vertical)
-                            .asPaddingValues()
-                    )
             ) {
+                // Keep the artist title bar fixed while the artwork and page content scroll.
+                headerContent(null)
+
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(scrollState)
+                        .padding(
+                            windowInsets
+                                .only(WindowInsetsSides.Vertical)
+                                .asPaddingValues()
+                        )
+                ) {
                 // The artwork-led header replaces the old title-and-circle pairing; the shuffle
                 // and radio actions ride underneath it rather than beside the title.
                 ArtistHeader(
                     artistPage = youtubeArtistPage,
                     thumbnailUrl = youtubeArtistPage?.thumbnail?.url,
-                    name = youtubeArtistPage?.name,
                     modifier = Modifier.padding(endPaddingValues)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -415,6 +421,7 @@ fun ArtistOverview(
                             }
                         }
                     }
+                }
                 }
             }
 
