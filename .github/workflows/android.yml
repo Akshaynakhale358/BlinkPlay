@@ -1,5 +1,5 @@
 name: CI
-# Rebuild after the Playlists heading and launcher monogram update
+# Build BlinkPlay APK after UI and podcast mini-player fixes
 
 on:
   push:
