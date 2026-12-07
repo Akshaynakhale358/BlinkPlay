@@ -86,7 +86,7 @@ fun MiniPlayerActionButton(
         onClick = {
             val player = binder?.player
             if (player == null) {
-                playerSheetState.expandSoft()
+                playerSheetState?.expandSoft()
                 return@PrimaryButton
             }
 
