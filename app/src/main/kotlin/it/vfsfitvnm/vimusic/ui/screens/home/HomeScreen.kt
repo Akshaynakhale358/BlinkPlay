@@ -163,21 +163,23 @@ fun HomeScreen(onPlaylistUrl: (String) -> Unit) {
                 bottomContent = {
                     Spacer(modifier = Modifier.height(12.dp))
                     PrimaryButton(
+                        modifier = Modifier.size(48.dp),
                         iconId = R.drawable.heart,
                         onClick = { builtInPlaylistRoute(BuiltInPlaylist.Favorites) },
                         transparentBackground = true,
                         circle = true
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
                     PrimaryButton(
+                        modifier = Modifier.size(48.dp),
                         iconId = R.drawable.search,
                         onClick = { searchRoute("") },
                         transparentBackground = true,
                         circle = true
                     )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    MiniPlayerActionButton(modifier = Modifier.size(48.dp), circle = true)
                     Spacer(modifier = Modifier.height(8.dp))
-                    MiniPlayerActionButton(circle = true)
-                    Spacer(modifier = Modifier.height(16.dp))
                 }
             ) { currentTabIndex ->
                 saveableStateHolder.SaveableStateProvider(key = currentTabIndex) {
