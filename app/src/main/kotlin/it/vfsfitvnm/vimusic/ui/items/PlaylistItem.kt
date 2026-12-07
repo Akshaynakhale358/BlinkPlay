@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -24,6 +26,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
@@ -199,8 +202,8 @@ fun PlaylistItem(
     ) { centeredModifier ->
         Box(
             modifier = centeredModifier
-                .clip(thumbnailShape)
-                .background(color = colorPalette.background1)
+                .clip(CircleShape)
+                .background(color = colorPalette.background1, shape = CircleShape)
                 .requiredSize(thumbnailSizeDp)
         ) {
             thumbnailContent(
@@ -230,6 +233,8 @@ fun PlaylistItem(
                 style = typography.xxs.semiBold.copy(color = Color.White),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
+                textAlign = if (alternative) TextAlign.Center else TextAlign.Start,
+                modifier = if (alternative) Modifier.fillMaxWidth() else Modifier,
             )
 
             channelName?.let {
@@ -259,7 +264,7 @@ fun PlaylistItemPlaceholder(
     ) {
         Spacer(
             modifier = Modifier
-                .background(color = colorPalette.shimmer, shape = thumbnailShape)
+                .background(color = colorPalette.shimmer, shape = CircleShape)
                 .size(thumbnailSizeDp)
         )
 
