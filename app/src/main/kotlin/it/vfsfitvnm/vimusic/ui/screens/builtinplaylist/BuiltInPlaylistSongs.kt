@@ -18,6 +18,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -61,7 +63,7 @@ fun BuiltInPlaylistSongs(builtInPlaylist: BuiltInPlaylist, onPlaylistClick: (Lon
     val menuState = LocalMenuState.current
 
     var songs by persistList<Song>("${builtInPlaylist.name}/songs")
-    var playlists by persistList<PlaylistPreview>("${builtInPlaylist.name}/playlists")
+    var playlists by remember { mutableStateOf(emptyList<PlaylistPreview>()) }
 
     LaunchedEffect(builtInPlaylist) {
         if (builtInPlaylist == BuiltInPlaylist.Favorites) {
