@@ -4,7 +4,6 @@ import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -32,9 +31,6 @@ import it.vfsfitvnm.vimusic.R
 import it.vfsfitvnm.vimusic.enums.BuiltInPlaylist
 import it.vfsfitvnm.vimusic.models.Song
 import it.vfsfitvnm.vimusic.models.SongWithContentLength
-import it.vfsfitvnm.vimusic.models.PlaylistPreview
-import it.vfsfitvnm.vimusic.enums.PlaylistSortBy
-import it.vfsfitvnm.vimusic.enums.SortOrder
 import it.vfsfitvnm.vimusic.ui.components.LocalMenuState
 import it.vfsfitvnm.vimusic.ui.components.themed.FloatingActionsContainerWithScrollToTop
 import it.vfsfitvnm.vimusic.ui.components.themed.Header
@@ -42,7 +38,6 @@ import it.vfsfitvnm.vimusic.ui.components.themed.InHistoryMediaItemMenu
 import it.vfsfitvnm.vimusic.ui.components.themed.NonQueuedMediaItemMenu
 import it.vfsfitvnm.vimusic.ui.components.themed.SecondaryTextButton
 import it.vfsfitvnm.vimusic.ui.items.SongItem
-import it.vfsfitvnm.vimusic.ui.items.PlaylistItem
 import it.vfsfitvnm.vimusic.ui.styling.Dimensions
 import it.vfsfitvnm.vimusic.ui.styling.LocalAppearance
 import it.vfsfitvnm.vimusic.ui.styling.px
@@ -57,23 +52,12 @@ import kotlinx.coroutines.flow.map
 @ExperimentalFoundationApi
 @ExperimentalAnimationApi
 @Composable
-fun BuiltInPlaylistSongs(builtInPlaylist: BuiltInPlaylist, onPlaylistClick: (Long) -> Unit = {}) {
+fun BuiltInPlaylistSongs(builtInPlaylist: BuiltInPlaylist) {
     val (colorPalette) = LocalAppearance.current
     val binder = LocalPlayerServiceBinder.current
     val menuState = LocalMenuState.current
 
     var songs by persistList<Song>("${builtInPlaylist.name}/songs")
-    var playlists by remember { mutableStateOf(emptyList<PlaylistPreview>()) }
-
-    LaunchedEffect(builtInPlaylist) {
-        if (builtInPlaylist == BuiltInPlaylist.Favorites) {
-            Database.playlistPreviews(PlaylistSortBy.DateAdded, SortOrder.Descending)
-                .collect { playlists = it }
-        } else {
-            playlists = emptyList()
-        }
-    }
-
     LaunchedEffect(builtInPlaylist) {
         when (builtInPlaylist) {
             BuiltInPlaylist.Favorites -> Database
@@ -135,22 +119,6 @@ fun BuiltInPlaylistSongs(builtInPlaylist: BuiltInPlaylist, onPlaylistClick: (Lon
                 }
             }
 
-            if (builtInPlaylist == BuiltInPlaylist.Favorites && playlists.isNotEmpty()) {
-                item(key = "saved-playlists-header", contentType = 0) {
-                    Header(title = "Playlists", modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
-                }
-                items(
-                    items = playlists,
-                    key = { playlistPreview -> playlistPreview.playlist.id }
-                ) { playlistPreview ->
-                    PlaylistItem(
-                        playlist = playlistPreview,
-                        thumbnailSizeDp = thumbnailSizeDp,
-                        thumbnailSizePx = thumbnailSize,
-                        modifier = Modifier.clickable { onPlaylistClick(playlistPreview.playlist.id) }
-                    )
-                }
-            }
             itemsIndexed(
                 items = songs,
                 key = { _, song -> song.id },
