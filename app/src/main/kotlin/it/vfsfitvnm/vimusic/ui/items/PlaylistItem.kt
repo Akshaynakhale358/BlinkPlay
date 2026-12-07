@@ -62,7 +62,7 @@ fun PlaylistItem(
                 colorFilter = ColorFilter.tint(colorTint),
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .size(24.dp)
+                    .size(18.dp)
             )
         },
         songCount = songCount,
@@ -223,11 +223,11 @@ fun PlaylistItem(
         }
 
         ItemInfoContainer(
-            horizontalAlignment = if (alternative && channelName == null) Alignment.CenterHorizontally else Alignment.Start,
+            horizontalAlignment = if (alternative || channelName == null) Alignment.CenterHorizontally else Alignment.Start,
         ) {
             BasicText(
                 text = name ?: "",
-                style = typography.xs.semiBold.copy(color = Color.White),
+                style = typography.xxs.semiBold.copy(color = Color.White),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
