@@ -164,6 +164,7 @@ fun HomePlaylists(
                             .graphicsLayer { rotationZ = sortOrderIconRotation }
                     )
                 }
+                }
             }
 
 
