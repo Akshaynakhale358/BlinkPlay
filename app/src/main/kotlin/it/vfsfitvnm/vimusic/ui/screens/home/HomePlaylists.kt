@@ -116,7 +116,12 @@ fun HomePlaylists(
                 .fillMaxSize()
                 .background(colorPalette.background0)
         ) {
-            item(key = "header", contentType = 0, span = { GridItemSpan(maxLineSpan) }) {
+            stickyHeader(key = "header", span = { GridItemSpan(maxLineSpan) }) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(colorPalette.background0)
+                ) {
                 Header(title = "Playlists") {
                     SecondaryTextButton(
                         text = "New playlist",
