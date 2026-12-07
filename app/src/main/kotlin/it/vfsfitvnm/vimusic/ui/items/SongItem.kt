@@ -12,6 +12,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
@@ -150,7 +151,7 @@ fun SongItem(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     BasicText(
                         text = title ?: "",
-                        style = typography.xs.semiBold,
+                        style = typography.xs.semiBold.copy(color = Color.White),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
@@ -161,7 +162,7 @@ fun SongItem(
                 }
             } ?: BasicText(
                 text = title ?: "",
-                style = typography.xs.semiBold,
+                style = typography.xs.semiBold.copy(color = Color.White),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
