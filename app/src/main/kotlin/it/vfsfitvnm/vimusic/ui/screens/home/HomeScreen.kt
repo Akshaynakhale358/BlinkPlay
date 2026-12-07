@@ -155,10 +155,10 @@ fun HomeScreen(onPlaylistUrl: (String) -> Unit) {
                 tabColumnContent = { Item ->
                     Item(0, "Quick Picks", R.drawable.sparkles)
                     Item(1, "Songs", R.drawable.musical_notes)
-                    Item(2, "Playlists", R.drawable.playlist)
                     Item(3, "Albums", R.drawable.disc)
                     Item(4, "Artists", R.drawable.person)
                     Item(5, "Podcast", R.drawable.disc)
+                    Item(2, "Playlists", R.drawable.playlist)
                 },
                 bottomContent = {
                     Spacer(modifier = Modifier.height(12.dp))
