@@ -93,7 +93,7 @@ fun ArtistItem(
         ) {
             BasicText(
                 text = name ?: "",
-                style = typography.xs.semiBold,
+                style = typography.xs.semiBold.copy(color = Color.White),
                 maxLines = if (alternative) 1 else 2,
                 overflow = TextOverflow.Ellipsis
             )
