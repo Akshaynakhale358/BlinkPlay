@@ -158,7 +158,7 @@ fun SongItem(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     BasicText(
                         text = title ?: "",
-                        style = typography.xs.semiBold.copy(color = titleColor),
+                        style = typography.xs.semiBold.copy(color = if (titleColor == Color.Unspecified) Color.White else titleColor),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
