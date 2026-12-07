@@ -473,7 +473,7 @@ fun QuickPicks(
                 .background(colorPalette.background0)
                 .fillMaxSize()
                 .verticalScroll(scrollState)
-                .padding(top = if (selectedDiscoveryCategory != null || selectedQuickPicksShelf != null) 124.dp else 64.dp)
+                .padding(top = 124.dp)
                 .padding(
                     windowInsets
                         .only(WindowInsetsSides.Bottom)
