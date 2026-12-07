@@ -4,11 +4,16 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Compact Z/music-note mark, sized like the original ViMusic launcher glyph. -->
-    <path
-        android:fillColor="#ffffffff"
-        android:pathData="M44,26 L80,26 L54,55 L80,55 L76,64 L48,64 L48,57 L66,35 L44,35 Z" />
-    <path
-        android:fillColor="#ffffffff"
-        android:pathData="M42,26 L47,26 L47,64 C47,73 40,80 31,80 C22,80 16,74 16,66 C16,57 23,51 32,51 C36,51 39,52 42,55 Z" />
+    <group
+        android:scaleX="0.6"
+        android:scaleY="0.6"
+        android:pivotX="48"
+        android:pivotY="53">
+        <path
+            android:fillColor="#ffffffff"
+            android:pathData="M44,26 L80,26 L54,55 L80,55 L76,64 L48,64 L48,57 L66,35 L44,35 Z" />
+        <path
+            android:fillColor="#ffffffff"
+            android:pathData="M42,26 L47,26 L47,64 C47,73 40,80 31,80 C22,80 16,74 16,66 C16,57 23,51 32,51 C36,51 39,52 42,55 Z" />
+    </group>
 </vector>
