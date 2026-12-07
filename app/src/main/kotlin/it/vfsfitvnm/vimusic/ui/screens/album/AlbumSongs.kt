@@ -79,6 +79,7 @@ fun AlbumSongs(
     }
 
     val thumbnailSizeDp = Dimensions.thumbnails.song
+    val landscape = isLandscape
 
     val lazyListState = rememberLazyListState()
 
@@ -131,7 +132,7 @@ fun AlbumSongs(
                         }
                 }
 
-                if (!isLandscape) {
+                if (!landscape) {
                     item(key = "album-thumbnail") {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             thumbnailContent()
