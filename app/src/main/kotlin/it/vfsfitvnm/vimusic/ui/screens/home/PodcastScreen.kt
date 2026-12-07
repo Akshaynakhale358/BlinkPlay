@@ -4,6 +4,7 @@ import android.net.Uri
 import android.text.Html
 import android.util.Xml
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import it.vfsfitvnm.vimusic.ui.items.AlbumItem
 import it.vfsfitvnm.vimusic.ui.components.themed.Header
@@ -174,7 +175,7 @@ fun PodcastScreen(homeResetKey: Int) {
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 16.dp),
+        modifier = Modifier.fillMaxSize().background(Color.Black).padding(horizontal = 18.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Header(
