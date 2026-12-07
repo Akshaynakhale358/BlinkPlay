@@ -1,5 +1,6 @@
 name: CI
 # Build BlinkPlay APK after UI and podcast mini-player fixes
+# Build trigger for faster-tab-loading verification
 
 on:
   push:
