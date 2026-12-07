@@ -482,7 +482,7 @@ fun QuickPicks(
         ) {
             if (selectedDiscoveryCategory == null && selectedQuickPicksShelf == null) {
             QuickPicksSongShelf(
-                title = "SONGS FOR YOU",
+                title = "SONGS FOR YOU", // Keep this shelf title consistent with the other category headings.
                 songs = uniqueQuickPicksSongs.forYou,
                 onPlay = {
                     val items = uniqueQuickPicksSongs.forYou.take(15).map(Innertube.SongItem::asMediaItem)
