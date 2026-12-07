@@ -30,6 +30,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.ui.text.style.TextAlign
@@ -191,7 +192,7 @@ fun PodcastScreen(homeResetKey: Int) {
                         }
                     }
                 }) {
-                    Text(if (selectedPodcast != null) "←" else "⌕")
+                    Text(if (selectedPodcast != null) "←" else "⌕", color = Color.White)
                 }
             }
         )
@@ -202,7 +203,15 @@ fun PodcastScreen(homeResetKey: Int) {
                     value = searchText,
                     onValueChange = { searchText = it },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Search podcasts") },
+                    label = { Text("Search podcasts", color = Color.White) },
+                    textStyle = typography.m.copy(color = Color.White),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = Color.White,
+                        unfocusedTextColor = Color.White,
+                        focusedLabelColor = Color.White,
+                        unfocusedLabelColor = Color.White,
+                        cursorColor = Color.White
+                    ),
                     singleLine = true
                 )
                 Button(
