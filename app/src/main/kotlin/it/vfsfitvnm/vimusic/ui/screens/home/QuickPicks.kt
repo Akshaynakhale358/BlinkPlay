@@ -348,10 +348,11 @@ fun QuickPicks(
     }
 
     // Fetch another batch when a non-card music shelf reaches its end.
-    LaunchedEffect(pendingShelfLoad) {
+    LaunchedEffect(pendingShelfLoad, shelfBatchIndexes, loadingShelfKeys) {
         val shelfKey = pendingShelfLoad ?: return@LaunchedEffect
         if (shelfKey in loadingShelfKeys) return@LaunchedEffect
         loadingShelfKeys = loadingShelfKeys + shelfKey
+        var loadedAnotherBatch = false
         try {
             val current = when (shelfKey) {
                 "for_you" -> songsForYou
@@ -373,11 +374,13 @@ fun QuickPicks(
                     "new" -> newReleases = filterRegularSongDuration(newReleases + unique)
                     "long_listen" -> longListenSongs = longListenSongs + unique
                 }
+                shelfBatchIndexes = shelfBatchIndexes + (shelfKey to nextBatch)
+                loadedAnotherBatch = true
             }
-            shelfBatchIndexes = shelfBatchIndexes + (shelfKey to nextBatch)
         } finally {
             loadingShelfKeys = loadingShelfKeys - shelfKey
-            pendingShelfLoad = null
+            val stillNearBottom = scrollState.value >= (scrollState.maxValue - 500).coerceAtLeast(0)
+            pendingShelfLoad = if (loadedAnotherBatch && selectedQuickPicksShelf == shelfKey && stillNearBottom) shelfKey else null
         }
     }
 
@@ -1450,7 +1453,27 @@ private suspend fun fetchMoreQuickPicksShelf(
                 .filter { it.isNotBlank() }.joinToString(" ")
         }.filter { it.isNotBlank() }
         val searched = searches.map { fetchSongsByCategoryWithFallback(it) }.flatten()
-        return personalizeAndDiversify((related + searched).distinctBy(Innertube.SongItem::key))
+        // Rotate broader Indian music searches across batches so a small initial
+        // recommendation set can grow beyond its first related-song page.
+        val expansionQueries = listOf(
+            "popular Hindi Bollywood hit songs India",
+            "latest Hindi songs India official audio",
+            "popular Marathi hit songs India",
+            "trending Punjabi songs India",
+            "Indian indie pop hit songs",
+            "evergreen Hindi film songs",
+            "latest Indian music releases",
+            "popular Hindi romantic songs",
+            "Marathi film songs popular",
+            "Indian pop songs chart hits",
+            "popular Bollywood dance songs",
+            "Hindi acoustic hit songs"
+        )
+        val expansionStart = Math.floorMod((batchIndex - 1) * 3, expansionQueries.size)
+        val expansion = fetchSearchAndRelatedBundle(
+            (0 until 3).map { expansionQueries[(expansionStart + it) % expansionQueries.size] }
+        )
+        return personalizeAndDiversify((related + searched + expansion).distinctBy(Innertube.SongItem::key))
     }
     val queries = when (shelfKey) {
         "trending" -> listOf(
