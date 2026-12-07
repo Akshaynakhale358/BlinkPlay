@@ -1,4 +1,5 @@
 name: CI
+# Rebuild after the Playlists heading and launcher monogram update
 
 on:
   push:
