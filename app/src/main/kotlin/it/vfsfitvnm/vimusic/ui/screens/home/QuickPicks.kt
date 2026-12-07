@@ -348,9 +348,8 @@ fun QuickPicks(
     }
 
     // Fetch another batch when a non-card music shelf reaches its end.
-    LaunchedEffect(pendingShelfLoad, shelfBatchIndexes, loadingShelfKeys) {
+    LaunchedEffect(pendingShelfLoad, shelfBatchIndexes) {
         val shelfKey = pendingShelfLoad ?: return@LaunchedEffect
-        if (shelfKey in loadingShelfKeys) return@LaunchedEffect
         loadingShelfKeys = loadingShelfKeys + shelfKey
         var loadedAnotherBatch = false
         try {
