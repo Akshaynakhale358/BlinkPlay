@@ -3,6 +3,7 @@ package it.vfsfitvnm.vimusic.ui.screens.home
 import androidx.compose.foundation.layout.offset
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -154,7 +155,7 @@ fun HomeArtistList(
         modifier = Modifier.fillMaxSize()
     ) {
     Box(modifier = Modifier.fillMaxSize()) {
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(modifier = Modifier.fillMaxSize().background(colorPalette.background0)) {
         Header(title = "Artists", titleScale = 1.404f) {
         }
 
