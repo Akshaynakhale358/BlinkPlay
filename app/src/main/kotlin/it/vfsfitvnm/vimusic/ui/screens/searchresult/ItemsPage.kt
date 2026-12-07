@@ -25,6 +25,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.foundation.background
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import it.vfsfitvnm.compose.persist.persist
@@ -56,7 +58,7 @@ inline fun <T : Innertube.Item> ItemsPage(
     noinline itemsPageProvider: (suspend (String?) -> Result<Innertube.ItemsPage<T>?>?)? = null,
     noinline onRefresh: (() -> Unit)? = null,
 ) {
-    val (_, typography) = LocalAppearance.current
+    val (colorPalette, typography) = LocalAppearance.current
 
     val updatedItemsPageProvider by rememberUpdatedState(itemsPageProvider)
 
@@ -154,7 +156,13 @@ inline fun <T : Innertube.Item> ItemsPage(
                 key = "header",
                 contentType = "header",
             ) {
-                headerContent(null)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(colorPalette.background0)
+                ) {
+                    headerContent(null)
+                }
             }
 
             items(
