@@ -227,7 +227,7 @@ fun PlaylistItem(
         ) {
             BasicText(
                 text = name ?: "",
-                style = typography.xs.semiBold,
+                style = typography.xs.semiBold.copy(color = Color.White),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
