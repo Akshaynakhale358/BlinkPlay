@@ -19,10 +19,15 @@ suspend fun <T : Innertube.Item> Innertube.searchPage(
 ) = runCatchingNonCancellable {
     val response = client.post(search) {
         setBody(body)
-        // Request the complete search response while diagnosing YouTube Music field-mask changes.
-        // A stale nested mask can make the API reject the request; callers previously swallowed
-        // that error and rendered every shelf as empty.
-        mask("*")
+        // Fetch only the search tabs and the shelf/grid fields used by the parser.
+        // Avoid downloading the unrelated header, tracking and renderer payloads on every search.
+        mask(
+            "contents.tabbedSearchResultsRenderer(" +
+                "tabs.tabRenderer(content.sectionListRenderer(contents(" +
+                "musicShelfRenderer(continuations,contents.$musicResponsiveListItemRendererMask)," +
+                "gridRenderer(items.$musicTwoRowItemRendererMask)" +
+                "))))"
+        )
     }.body<SearchResponse>()
 
     // Search filters can return the requested results on a non-first tab.
