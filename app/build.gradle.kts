@@ -144,3 +144,5 @@ dependencies {
 
     coreLibraryDesugaring(libs.desugaring)
 }
+
+// App launcher branding: BlinkPlay.
