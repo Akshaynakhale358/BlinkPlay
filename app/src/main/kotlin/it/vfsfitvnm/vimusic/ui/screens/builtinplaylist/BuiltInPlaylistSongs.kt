@@ -4,6 +4,7 @@ import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -28,6 +30,9 @@ import it.vfsfitvnm.vimusic.R
 import it.vfsfitvnm.vimusic.enums.BuiltInPlaylist
 import it.vfsfitvnm.vimusic.models.Song
 import it.vfsfitvnm.vimusic.models.SongWithContentLength
+import it.vfsfitvnm.vimusic.models.PlaylistPreview
+import it.vfsfitvnm.vimusic.enums.PlaylistSortBy
+import it.vfsfitvnm.vimusic.enums.SortOrder
 import it.vfsfitvnm.vimusic.ui.components.LocalMenuState
 import it.vfsfitvnm.vimusic.ui.components.themed.FloatingActionsContainerWithScrollToTop
 import it.vfsfitvnm.vimusic.ui.components.themed.Header
@@ -35,6 +40,7 @@ import it.vfsfitvnm.vimusic.ui.components.themed.InHistoryMediaItemMenu
 import it.vfsfitvnm.vimusic.ui.components.themed.NonQueuedMediaItemMenu
 import it.vfsfitvnm.vimusic.ui.components.themed.SecondaryTextButton
 import it.vfsfitvnm.vimusic.ui.items.SongItem
+import it.vfsfitvnm.vimusic.ui.items.PlaylistItem
 import it.vfsfitvnm.vimusic.ui.styling.Dimensions
 import it.vfsfitvnm.vimusic.ui.styling.LocalAppearance
 import it.vfsfitvnm.vimusic.ui.styling.px
@@ -49,12 +55,20 @@ import kotlinx.coroutines.flow.map
 @ExperimentalFoundationApi
 @ExperimentalAnimationApi
 @Composable
-fun BuiltInPlaylistSongs(builtInPlaylist: BuiltInPlaylist) {
+fun BuiltInPlaylistSongs(builtInPlaylist: BuiltInPlaylist, onPlaylistClick: (Long) -> Unit) {
     val (colorPalette) = LocalAppearance.current
     val binder = LocalPlayerServiceBinder.current
     val menuState = LocalMenuState.current
 
     var songs by persistList<Song>("${builtInPlaylist.name}/songs")
+    var playlists by persistList<PlaylistPreview>("${builtInPlaylist.name}/playlists")
+
+    LaunchedEffect(builtInPlaylist) {
+        if (builtInPlaylist == BuiltInPlaylist.Favorites) {
+            Database.playlistPreviews(PlaylistSortBy.DateAdded, SortOrder.Descending)
+                .collect { playlists = it }
+        }
+    }
 
     LaunchedEffect(builtInPlaylist) {
         when (builtInPlaylist) {
@@ -113,6 +127,29 @@ fun BuiltInPlaylistSongs(builtInPlaylist: BuiltInPlaylist) {
                     Spacer(
                         modifier = Modifier
                             .weight(1f)
+                    )
+                }
+            }
+
+            if (builtInPlaylist == BuiltInPlaylist.Favorites && playlists.isNotEmpty()) {
+                item(key = "playlists-header", contentType = 0) {
+                    Header(
+                        title = "Playlists",
+                        modifier = Modifier.padding(top = 8.dp, bottom = 8.dp)
+                    )
+                }
+
+                items(
+                    items = playlists,
+                    key = { "playlist-${it.playlist.id}" }
+                ) { playlistPreview ->
+                    PlaylistItem(
+                        playlist = playlistPreview,
+                        thumbnailSizeDp = thumbnailSizeDp,
+                        thumbnailSizePx = thumbnailSize,
+                        modifier = Modifier.clickable {
+                            onPlaylistClick(playlistPreview.playlist.id)
+                        }
                     )
                 }
             }
