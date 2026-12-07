@@ -65,7 +65,7 @@ inline fun NavigationRail(
             modifier = Modifier
                 .size(
                     width = if (isLandscape) Dimensions.navigationRailWidthLandscape else Dimensions.navigationRailWidth,
-                    height = Dimensions.headerHeight
+                    height = Dimensions.headerHeight - 12.dp
                 )
         ) {
             Image(
@@ -123,7 +123,7 @@ inline fun NavigationRail(
                         modifier = Modifier
                             .vertical(enabled = !isLandscape)
                             .rotate(if (isLandscape) 0f else -90f)
-                            .padding(horizontal = 16.dp)
+                             .padding(horizontal = 10.dp)
                     )
                 }
 
