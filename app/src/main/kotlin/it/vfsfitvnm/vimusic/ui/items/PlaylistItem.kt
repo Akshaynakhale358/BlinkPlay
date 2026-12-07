@@ -230,10 +230,12 @@ fun PlaylistItem(
         ) {
             BasicText(
                 text = name ?: "",
-                style = typography.xxs.semiBold.copy(color = Color.White),
+                style = typography.xxs.semiBold.copy(
+                    color = Color.White,
+                    textAlign = if (alternative) TextAlign.Center else TextAlign.Start
+                ),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                textAlign = if (alternative) TextAlign.Center else TextAlign.Start,
                 modifier = if (alternative) Modifier.fillMaxWidth() else Modifier,
             )
 
