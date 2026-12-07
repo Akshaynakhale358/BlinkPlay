@@ -16,7 +16,7 @@ import it.vfsfitvnm.vimusic.ui.screens.globalRoutes
 @ExperimentalFoundationApi
 @ExperimentalAnimationApi
 @Composable
-fun BuiltInPlaylistScreen(builtInPlaylist: BuiltInPlaylist, onPlaylistClick: (Long) -> Unit = {}) {
+fun BuiltInPlaylistScreen(builtInPlaylist: BuiltInPlaylist) {
     val saveableStateHolder = rememberSaveableStateHolder()
 
     val (tabIndex, onTabIndexChanged) = rememberSaveable {
@@ -44,7 +44,7 @@ fun BuiltInPlaylistScreen(builtInPlaylist: BuiltInPlaylist, onPlaylistClick: (Lo
             ) { currentTabIndex ->
                 saveableStateHolder.SaveableStateProvider(key = currentTabIndex) {
                     when (currentTabIndex) {
-                        0 -> BuiltInPlaylistSongs(builtInPlaylist = BuiltInPlaylist.Favorites, onPlaylistClick = onPlaylistClick)
+                        0 -> BuiltInPlaylistSongs(builtInPlaylist = BuiltInPlaylist.Favorites)
                         1 -> BuiltInPlaylistSongs(builtInPlaylist = BuiltInPlaylist.Offline)
                     }
                 }
