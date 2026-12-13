@@ -26,7 +26,6 @@ import android.media.MediaMetadata
 import android.media.audiofx.AudioEffect
 import android.media.audiofx.LoudnessEnhancer
 import android.media.audiofx.BassBoost
-import android.media.audiofx.Virtualizer
 import android.media.session.MediaSession
 import android.media.Rating
 import android.os.Bundle
@@ -201,7 +200,7 @@ class PlayerService : InvincibleService(), Player.Listener, PlaybackStatsListene
     private var loudnessEnhancer: LoudnessEnhancer? = null
     private var bassBoost: BassBoost? = null
     @Suppress("DEPRECATION") // Android exposes no non-deprecated replacement for the session Virtualizer effect.
-    private var speakerVirtualizer: Virtualizer? = null
+    private var speakerVirtualizer: android.media.audiofx.Virtualizer? = null
     private var audioEffectsSessionId: Int? = null
 
     private val binder = Binder()
@@ -648,7 +647,7 @@ class PlayerService : InvincibleService(), Player.Listener, PlaybackStatsListene
         }
         runCatching {
             if (preferences.getBoolean(speakerSurroundKey, false)) {
-                if (speakerVirtualizer == null) speakerVirtualizer = Virtualizer(0, sessionId)
+                if (speakerVirtualizer == null) speakerVirtualizer = android.media.audiofx.Virtualizer(0, sessionId)
                 speakerVirtualizer?.let { effect ->
                     if (effect.strengthSupported) effect.setStrength(500)
                     effect.enabled = true
