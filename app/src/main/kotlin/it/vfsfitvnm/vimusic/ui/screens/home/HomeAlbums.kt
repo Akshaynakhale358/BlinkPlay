@@ -128,7 +128,6 @@ fun HomeAlbums(
 
     LaunchedEffect(refreshKey) {
         loading = true
-        shelfAlbums = emptyMap()
         val context = Context.DefaultWeb.copy(
             client = Context.DefaultWeb.client.copy(hl = "hi", gl = "IN")
         )
