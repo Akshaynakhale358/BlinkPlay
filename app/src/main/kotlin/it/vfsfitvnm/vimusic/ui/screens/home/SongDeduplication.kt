@@ -14,8 +14,19 @@ private val whitespaceRegex = Regex("\\s+")
  * lyric video, or another upload with a different video ID. Compare normalized
  * title + primary artist as well as retaining the first occurrence.
  */
-internal fun songDuplicateIdentity(song: Innertube.SongItem): String {
-    val title = song.info?.name.orEmpty()
+internal fun songDuplicateIdentity(song: Innertube.SongItem): String =
+    songDuplicateIdentity(
+        titleText = song.info?.name,
+        artistText = song.authors.orEmpty().firstOrNull()?.name,
+        fallbackKey = song.key
+    )
+
+internal fun songDuplicateIdentity(
+    titleText: String?,
+    artistText: String?,
+    fallbackKey: String
+): String {
+    val title = titleText.orEmpty()
         .lowercase()
         .replace(bracketedMetadataRegex, " ")
         .replace(parentheticalMetadataRegex, " ")
@@ -23,13 +34,13 @@ internal fun songDuplicateIdentity(song: Innertube.SongItem): String {
         .replace(nonAlphanumericRegex, " ")
         .replace(whitespaceRegex, " ")
         .trim()
-    val artist = song.authors.orEmpty().firstOrNull()?.name.orEmpty()
+    val artist = artistText.orEmpty()
         .lowercase()
         .replace(featuredArtistRegex, " ")
         .replace(nonAlphanumericRegex, " ")
         .replace(whitespaceRegex, " ")
         .trim()
-    return if (title.isBlank() || artist.isBlank()) "video:" + song.key else title + "|" + artist
+    return if (title.isBlank() || artist.isBlank()) "video:" + fallbackKey else title + "|" + artist
 }
 
 @PublishedApi
