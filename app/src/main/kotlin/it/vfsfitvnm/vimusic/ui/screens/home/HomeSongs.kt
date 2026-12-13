@@ -154,7 +154,8 @@ private suspend fun fetchHomeSongCategory(
     category: HomeSongCategory,
     continuation: String?,
     dailySeed: Int,
-    refreshToken: Int = 0
+    refreshToken: Int = 0,
+    excludedIdentities: Set<String> = emptySet()
 ): Result<Innertube.ItemsPage<Innertube.SongItem>?>? {
     val context = Context.DefaultWeb.copy(client = Context.DefaultWeb.client.copy(hl = "hi", gl = "IN"))
     val songRefreshTerms = listOf("latest", "new songs", "popular hits", "trending songs")
@@ -174,6 +175,8 @@ private suspend fun fetchHomeSongCategory(
     return result?.map { page ->
         if (page != null) {
             val uniqueSongs = filterHomeSongCategory(category, page.items.orEmpty())
+                .filter { songDuplicateIdentity(it) !in excludedIdentities }
+                .distinctSongsByIdentity()
             val categoryRanked = prioritizeHomeCategorySongs(category, uniqueSongs)
             val personalized = personalizeSongItems(categoryRanked)
             page.copy(
@@ -208,6 +211,22 @@ fun HomeSongs(homeResetKey: Int = 0, onSearchClick: () -> Unit, onPlaylistClick:
     LaunchedEffect(homeResetKey) { if (homeResetKey > 0) selectedCategory = null }
     var refreshToken by remember { mutableStateOf(0) }
     var isRefreshing by remember { mutableStateOf(false) }
+    var loadedCategorySongs by remember { mutableStateOf<Map<String, List<Innertube.SongItem>>>(emptyMap()) }
+
+    // One song identity can belong to only the first matching Songs category.
+    // Keep the category priority in the same order as the page.
+    val uniqueCategorySongs = remember(loadedCategorySongs) {
+        val claimed = mutableSetOf<String>()
+        homeSongCategories.mapNotNull { category ->
+            loadedCategorySongs[category.name]?.let { songs ->
+                category.name to songs.filter { claimed.add(songDuplicateIdentity(it)) }
+            }
+        }.toMap()
+    }
+
+    LaunchedEffect(refreshToken) {
+        loadedCategorySongs = emptyMap()
+    }
 
     LaunchedEffect(refreshToken) {
         if (refreshToken > 0) {
@@ -237,7 +256,13 @@ fun HomeSongs(homeResetKey: Int = 0, onSearchClick: () -> Unit, onPlaylistClick:
         val category = selectedCategory!!
         ItemsPage(
             tag = "home/category-songs-${category.name}",
-            itemsPageProvider = { continuation -> fetchHomeSongCategory(category, continuation, dailySeed, refreshToken) },
+            itemsPageProvider = { continuation ->
+                val excluded = loadedCategorySongs
+                    .filterKeys { it != category.name }
+                    .values.flatten()
+                    .map(::songDuplicateIdentity).toSet()
+                fetchHomeSongCategory(category, continuation, dailySeed, refreshToken, excluded)
+            },
             emptyItemsText = "No songs found for this category. Pull down to retry.",
             refreshOnEnter = true,
             headerContent = {
@@ -303,6 +328,10 @@ fun HomeSongs(homeResetKey: Int = 0, onSearchClick: () -> Unit, onPlaylistClick:
                     category = category,
                     dailySeed = dailySeed,
                     refreshToken = refreshToken,
+                    songsOverride = uniqueCategorySongs[category.name],
+                    onSongsLoaded = { name, songs ->
+                        loadedCategorySongs = loadedCategorySongs + (name to songs)
+                    },
                     thumbnailSizeDp = thumbnailSizeDp,
                     thumbnailSizePx = thumbnailSizePx,
                     onViewAll = { selectedCategory = category },
@@ -326,6 +355,8 @@ private fun HomeSongCategoryCard(
     category: HomeSongCategory,
     dailySeed: Int,
     refreshToken: Int,
+    songsOverride: List<Innertube.SongItem>?,
+    onSongsLoaded: (String, List<Innertube.SongItem>) -> Unit,
     thumbnailSizeDp: androidx.compose.ui.unit.Dp,
     thumbnailSizePx: Int,
     onViewAll: () -> Unit,
@@ -340,6 +371,8 @@ private fun HomeSongCategoryCard(
 
     LaunchedEffect(category, dailySeed, refreshToken, retryKey) {
         failed = false
+        songs = null
+        onSongsLoaded(category.name, emptyList())
         val collected = mutableListOf<Innertube.SongItem>()
         for (attempt in 0 until 4) {
             val cycle = refreshToken + attempt
@@ -351,11 +384,14 @@ private fun HomeSongCategoryCard(
             collected += result?.getOrNull()?.items.orEmpty()
             if (collected.distinctSongsByIdentity().size >= 3) break
         }
-        songs = collected.distinctSongsByIdentity().take(20)
-        failed = songs.isNullOrEmpty()
+        val loaded = collected.distinctSongsByIdentity().take(20)
+        songs = loaded
+        onSongsLoaded(category.name, loaded)
+        failed = loaded.isEmpty()
     }
 
-    val categoryArtwork = songs.orEmpty().takeIf { it.isNotEmpty() }?.let { available ->
+    val visibleSongs = songsOverride ?: songs
+    val categoryArtwork = visibleSongs.orEmpty().takeIf { it.isNotEmpty() }?.let { available ->
         // Rotate the category banner on each refresh; never reuse the first visible song artwork by default.
         val artworkIndex = Math.floorMod(dailySeed + category.name.hashCode() + refreshToken, available.size)
         available[artworkIndex].thumbnail?.size(320)
@@ -381,7 +417,7 @@ private fun HomeSongCategoryCard(
                 .height(128.dp)
                 .clip(RoundedCornerShape(18.dp))
                 .background(Color(0xFF40372C))
-                .clickable { songs?.firstOrNull()?.let(onSongClick) }
+                .clickable { visibleSongs?.firstOrNull()?.let(onSongClick) }
         ) {
             AsyncImage(
                 model = categoryArtwork,
@@ -405,20 +441,20 @@ private fun HomeSongCategoryCard(
                         .padding(top = 8.dp)
                         .clip(RoundedCornerShape(50))
                         .background(Color.White.copy(alpha = 0.18f))
-                        .clickable { onPlayBundle(songs.orEmpty()) }
+                        .clickable { onPlayBundle(visibleSongs.orEmpty()) }
                         .padding(horizontal = 12.dp, vertical = 7.dp)
                 )
             }
         }
 
         when {
-            songs == null -> repeat(3) { SongItemPlaceholder(thumbnailSizeDp = 64.dp) }
-            failed || songs.isNullOrEmpty() -> BasicText(
+            visibleSongs == null -> repeat(3) { SongItemPlaceholder(thumbnailSizeDp = 64.dp) }
+            failed || visibleSongs.isNullOrEmpty() -> BasicText(
                 text = "Could not load. Tap to retry.",
                 style = typography.xs.secondary,
                 modifier = Modifier.fillMaxWidth().clickable { retryKey += 1 }.padding(vertical = 18.dp)
             )
-            else -> songs.orEmpty().take(3).forEach { song ->
+            else -> visibleSongs.orEmpty().take(3).forEach { song ->
                 SongItem(
                     song = song,
                     thumbnailSizePx = 64.dp.px,
