@@ -368,7 +368,7 @@ private fun httpGet(url: String): String {
     val request = Request.Builder().url(url).header("User-Agent", "BlinkPlayPodcast/1.0").build()
     return podcastHttpClient.newCall(request).execute().use { response ->
         if (!response.isSuccessful) error("HTTP ${response.code}")
-        response.body?.string() ?: error("Empty response")
+        response.body.string()
     }
 }
 
