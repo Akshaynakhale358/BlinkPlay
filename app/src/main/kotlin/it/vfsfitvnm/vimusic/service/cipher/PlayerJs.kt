@@ -209,6 +209,6 @@ object PlayerJs {
     private fun get(url: String): String? = runCatching {
         http.newCall(
             Request.Builder().url(url).header("User-Agent", USER_AGENT).build()
-        ).execute().use { if (it.isSuccessful) it.body?.string() else null }
+        ).execute().use { if (it.isSuccessful) it.body.string() else null }
     }.getOrNull()
 }
