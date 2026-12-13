@@ -4,7 +4,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.updateTransition
+import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.ScrollState
@@ -115,7 +115,7 @@ fun BoxScope.FloatingActions(
     onClick: (() -> Unit)? = null,
     transparentIconBackground: Boolean = false
 ) {
-    val transition = updateTransition(transitionState, "")
+    val transition = transitionState.rememberTransition(label = "")
 
     val bottomPaddingValues = windowInsets.only(WindowInsetsSides.Bottom).asPaddingValues()
 
