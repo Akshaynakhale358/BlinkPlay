@@ -29,11 +29,9 @@ import it.vfsfitvnm.vimusic.LocalPlayerServiceBinder
 import it.vfsfitvnm.vimusic.R
 import it.vfsfitvnm.vimusic.enums.BuiltInPlaylist
 import it.vfsfitvnm.vimusic.models.Song
-import it.vfsfitvnm.vimusic.models.SongWithContentLength
 import it.vfsfitvnm.vimusic.ui.components.LocalMenuState
 import it.vfsfitvnm.vimusic.ui.components.themed.FloatingActionsContainerWithScrollToTop
 import it.vfsfitvnm.vimusic.ui.components.themed.Header
-import it.vfsfitvnm.vimusic.ui.components.themed.InHistoryMediaItemMenu
 import it.vfsfitvnm.vimusic.ui.components.themed.NonQueuedMediaItemMenu
 import it.vfsfitvnm.vimusic.ui.components.themed.SecondaryTextButton
 import it.vfsfitvnm.vimusic.ui.items.SongItem
@@ -44,9 +42,6 @@ import it.vfsfitvnm.vimusic.utils.asMediaItem
 import it.vfsfitvnm.vimusic.utils.enqueue
 import it.vfsfitvnm.vimusic.utils.forcePlayAtIndex
 import it.vfsfitvnm.vimusic.utils.forcePlayFromBeginning
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
 
 @ExperimentalFoundationApi
 @ExperimentalAnimationApi
@@ -58,26 +53,11 @@ fun BuiltInPlaylistSongs(builtInPlaylist: BuiltInPlaylist) {
 
     var songs by persistList<Song>("${builtInPlaylist.name}/songs")
     LaunchedEffect(builtInPlaylist) {
-        when (builtInPlaylist) {
-            BuiltInPlaylist.Favorites -> Database
-                .favorites()
-
-            BuiltInPlaylist.Offline -> Database
-                .songsWithContentLength()
-                .flowOn(Dispatchers.IO)
-                .map { songs ->
-                    songs.filter { song ->
-                        song.contentLength?.let {
-                            binder?.cache?.isCached(song.song.id, 0, song.contentLength)
-                        } ?: false
-                    }.map(SongWithContentLength::song)
-                }
-        }.collect { songs = it }
+        Database.favorites().collect { songs = it }
     }
 
     val thumbnailSizeDp = Dimensions.thumbnails.song
     val thumbnailSize = thumbnailSizeDp.px
-
     val lazyListState = rememberLazyListState()
 
     Box {
@@ -89,32 +69,19 @@ fun BuiltInPlaylistSongs(builtInPlaylist: BuiltInPlaylist) {
                 .background(colorPalette.background0)
                 .fillMaxSize()
         ) {
-            item(
-                key = "header",
-                contentType = 0
-            ) {
+            item(key = "header", contentType = 0) {
                 Header(
-                    title = when (builtInPlaylist) {
-                        BuiltInPlaylist.Favorites -> "Favorites"
-                        BuiltInPlaylist.Offline -> "Offline"
-                    },
-                    modifier = Modifier
-                        .padding(bottom = 8.dp)
+                    title = "Favorites",
+                    modifier = Modifier.padding(bottom = 8.dp)
                 ) {
-                    if (builtInPlaylist == BuiltInPlaylist.Favorites) {
-                        SecondaryTextButton(
-                            text = "Enqueue",
-                            enabled = songs.isNotEmpty(),
-                            onClick = {
-                                binder?.player?.enqueue(songs.map(Song::asMediaItem))
-                            }
-                        )
-                    }
-
-                    Spacer(
-                        modifier = Modifier
-                            .weight(1f)
+                    SecondaryTextButton(
+                        text = "Enqueue",
+                        enabled = songs.isNotEmpty(),
+                        onClick = {
+                            binder?.player?.enqueue(songs.map(Song::asMediaItem))
+                        }
                     )
+                    Spacer(modifier = Modifier.weight(1f))
                 }
             }
 
@@ -131,17 +98,10 @@ fun BuiltInPlaylistSongs(builtInPlaylist: BuiltInPlaylist) {
                         .combinedClickable(
                             onLongClick = {
                                 menuState.display {
-                                    when (builtInPlaylist) {
-                                        BuiltInPlaylist.Favorites -> NonQueuedMediaItemMenu(
-                                            mediaItem = song.asMediaItem,
-                                            onDismiss = menuState::hide
-                                        )
-
-                                        BuiltInPlaylist.Offline -> InHistoryMediaItemMenu(
-                                            song = song,
-                                            onDismiss = menuState::hide
-                                        )
-                                    }
+                                    NonQueuedMediaItemMenu(
+                                        mediaItem = song.asMediaItem,
+                                        onDismiss = menuState::hide
+                                    )
                                 }
                             },
                             onClick = {
