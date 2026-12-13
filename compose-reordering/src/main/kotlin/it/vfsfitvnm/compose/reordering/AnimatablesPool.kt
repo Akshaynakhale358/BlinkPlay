@@ -23,7 +23,7 @@ class AnimatablesPool<T, V : AnimationVector>(
 
     suspend fun acquire(): Animatable<T, V>? {
         return mutex.withLock {
-            if (values.isNotEmpty()) values.removeFirst() else null
+            if (values.isNotEmpty()) values.removeAt(0) else null
         }
     }
 
