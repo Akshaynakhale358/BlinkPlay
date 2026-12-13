@@ -26,7 +26,8 @@ suspend fun <T : Innertube.Item> Innertube.itemsPage(
                 "tabs.tabRenderer(content.sectionListRenderer(contents(" +
                 "musicShelfRenderer(continuations,contents.$musicResponsiveListItemRendererMask,contents.continuationItemRenderer(continuationEndpoint))," +
                 "gridRenderer(items.$musicTwoRowItemRendererMask)" +
-                "))))"
+                "))))," +
+                "contents.sectionListRenderer(contents.musicShelfRenderer(continuations,contents.$musicResponsiveListItemRendererMask,contents.continuationItemRenderer(continuationEndpoint)))"
         )
     }.body<BrowseResponse>()
 
