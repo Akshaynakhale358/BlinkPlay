@@ -46,7 +46,7 @@ fun SeekBar(
         MutableTransitionState(false)
     }
 
-    val transition = isDragging.rememberTransition(label = null)
+    val transition = rememberTransition(transitionState = isDragging, label = null)
 
     val currentBarHeight by transition.animateDp(label = "") { if (it) scrubberRadius else barHeight }
     val currentScrubberRadius by transition.animateDp(label = "") { if (it) 0.dp else scrubberRadius }
