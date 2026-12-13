@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import androidx.compose.runtime.mutableIntStateOf
 
 @Composable
 fun BottomSheet(
@@ -271,7 +272,7 @@ fun rememberBottomSheetState(
     val coroutineScope = rememberCoroutineScope()
 
     var previousAnchor by rememberSaveable {
-        mutableStateOf(initialAnchor)
+        mutableIntStateOf(initialAnchor)
     }
 
     return remember(dismissedBound, expandedBound, collapsedBound, coroutineScope) {

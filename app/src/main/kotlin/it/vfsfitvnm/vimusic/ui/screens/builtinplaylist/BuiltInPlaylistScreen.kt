@@ -12,6 +12,7 @@ import it.vfsfitvnm.vimusic.R
 import it.vfsfitvnm.vimusic.enums.BuiltInPlaylist
 import it.vfsfitvnm.vimusic.ui.components.themed.Scaffold
 import it.vfsfitvnm.vimusic.ui.screens.globalRoutes
+import androidx.compose.runtime.mutableIntStateOf
 
 @ExperimentalFoundationApi
 @ExperimentalAnimationApi
@@ -20,7 +21,7 @@ fun BuiltInPlaylistScreen(builtInPlaylist: BuiltInPlaylist) {
     val saveableStateHolder = rememberSaveableStateHolder()
 
     val (tabIndex, onTabIndexChanged) = rememberSaveable {
-        mutableStateOf(when (builtInPlaylist) {
+        mutableIntStateOf(when (builtInPlaylist) {
             BuiltInPlaylist.Favorites -> 0
             BuiltInPlaylist.Offline -> 1
         })

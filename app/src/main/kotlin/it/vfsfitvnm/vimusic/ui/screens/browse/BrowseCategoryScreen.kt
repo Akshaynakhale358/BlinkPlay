@@ -47,6 +47,7 @@ import it.vfsfitvnm.vimusic.utils.forcePlay
 import it.vfsfitvnm.vimusic.utils.secondary
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import androidx.compose.runtime.mutableIntStateOf
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalAnimationApi::class)
 @Composable
@@ -62,7 +63,7 @@ fun BrowseCategoryScreen(
     val menuState = LocalMenuState.current
     var page by remember(browseId, params) { mutableStateOf<MusicBrowsePage?>(null) }
     var failed by remember(browseId, params) { mutableStateOf(false) }
-    var retryKey by remember(browseId, params) { mutableStateOf(0) }
+    var retryKey by remember(browseId, params) { mutableIntStateOf(0) }
     var loading by remember(browseId, params) { mutableStateOf(false) }
 
     LaunchedEffect(browseId, params, retryKey) {

@@ -53,6 +53,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.collect
+import androidx.compose.runtime.mutableIntStateOf
 
 @ExperimentalFoundationApi
 @ExperimentalAnimationApi
@@ -75,7 +76,7 @@ fun HomeArtistList(
         "English" to listOf("English pop artists", "English rock artists", "international music artists")
     )
     var selectedCategory by remember { mutableStateOf("All") }
-    var refreshToken by remember { mutableStateOf(0) }
+    var refreshToken by remember { mutableIntStateOf(0) }
     var previouslyShownArtistKeys by remember { mutableStateOf<Set<String>>(emptySet()) }
     val refreshSearchPhrases = listOf("latest new music artists", "recently trending singers", "new and emerging music artists")
     val refreshSearchPhrase = refreshSearchPhrases[refreshToken.mod(refreshSearchPhrases.size)]
@@ -98,7 +99,7 @@ fun HomeArtistList(
 
     var artists by remember(selectedCategory) { mutableStateOf<List<Innertube.ArtistItem>>(emptyList()) }
     var continuation by remember(selectedCategory, refreshToken) { mutableStateOf<String?>(null) }
-    var queryIndex by remember(selectedCategory, refreshToken) { mutableStateOf(0) }
+    var queryIndex by remember(selectedCategory, refreshToken) { mutableIntStateOf(0) }
     var loading by remember(selectedCategory, refreshToken) { mutableStateOf(false) }
     var finished by remember(selectedCategory, refreshToken) { mutableStateOf(false) }
 

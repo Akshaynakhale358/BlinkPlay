@@ -50,6 +50,7 @@ import it.vfsfitvnm.vimusic.utils.homeScreenTabIndexKey
 import it.vfsfitvnm.vimusic.utils.pauseSearchHistoryKey
 import it.vfsfitvnm.vimusic.utils.preferences
 import it.vfsfitvnm.vimusic.utils.rememberPreference
+import androidx.compose.runtime.mutableIntStateOf
 
 @ExperimentalFoundationApi
 @ExperimentalAnimationApi
@@ -125,11 +126,11 @@ fun HomeScreen(onPlaylistUrl: (String) -> Unit) {
         }
 
         host {
-            val quickPicksHomeResetKey = remember { mutableStateOf(0) }
-            val songsHomeResetKey = remember { mutableStateOf(0) }
-            val albumsHomeResetKey = remember { mutableStateOf(0) }
-            val artistsHomeResetKey = remember { mutableStateOf(0) }
-            val podcastHomeResetKey = remember { mutableStateOf(0) }
+            val quickPicksHomeResetKey = remember { mutableIntStateOf(0) }
+            val songsHomeResetKey = remember { mutableIntStateOf(0) }
+            val albumsHomeResetKey = remember { mutableIntStateOf(0) }
+            val artistsHomeResetKey = remember { mutableIntStateOf(0) }
+            val podcastHomeResetKey = remember { mutableIntStateOf(0) }
             val (tabIndex, saveTabChanged) = rememberPreference(
                 homeScreenTabIndexKey,
                 defaultValue = 0

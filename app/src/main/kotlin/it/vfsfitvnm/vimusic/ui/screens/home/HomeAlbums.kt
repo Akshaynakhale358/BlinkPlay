@@ -68,6 +68,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
+import androidx.compose.runtime.mutableIntStateOf
 
 private data class AlbumShelf(
     val title: String,
@@ -111,7 +112,7 @@ fun HomeAlbums(
         AlbumShelf("TRENDING ALBUMS", "trending music albums this week", "trending"),
         AlbumShelf("TOP ALBUMS", "top chart most popular music albums", "top")
     )
-    var refreshKey by remember { mutableStateOf(0) }
+    var refreshKey by remember { mutableIntStateOf(0) }
     var shelfAlbums by remember { mutableStateOf<Map<String, List<Innertube.AlbumItem>>>(emptyMap()) }
     var previouslyShownAlbumIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     val refreshSearchPhrases = listOf("latest newly released", "new albums released this month", "recent popular new")
