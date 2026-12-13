@@ -292,7 +292,7 @@ suspend fun Innertube.musicDiscovery(
         val cached = cachedMusicDiscovery
         val cacheIsFresh = cached != null &&
             System.currentTimeMillis() - cachedMusicDiscoveryAt < MUSIC_DISCOVERY_CACHE_MILLIS
-        if (!forceRefresh && cacheIsFresh) return@withLock cached!!
+        if (!forceRefresh && cacheIsFresh) return@withLock cached
 
         var lastError: Throwable? = null
         repeat(2) { attempt ->
