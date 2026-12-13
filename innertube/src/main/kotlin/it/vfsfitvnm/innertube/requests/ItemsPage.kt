@@ -94,7 +94,7 @@ suspend fun <T : Innertube.Item> Innertube.itemsPage(
         ?.continuationEndpoint
         ?.token()
 
-    if (!shelfPage?.items.isNullOrEmpty() || shelfPage?.continuation != null) {
+    if (!shelfPage?.items.isNullOrEmpty()) {
         shelfPage
     } else if (appendedSongs.isNotEmpty() || appendedContinuation != null) {
         Innertube.ItemsPage(items = appendedSongs, continuation = appendedContinuation)
