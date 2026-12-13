@@ -67,7 +67,7 @@ suspend fun <T : Innertube.Item> Innertube.itemsPage(
     val response = client.post(browse) {
         setBody(body)
         mask("continuationContents.musicShelfContinuation(continuations,contents.$musicResponsiveListItemRendererMask,contents.continuationItemRenderer(continuationEndpoint))," +
-            "onResponseReceivedActions.appendContinuationItemsAction.continuationItems(musicResponsiveListItemRenderer($musicResponsiveListItemRendererMask),continuationItemRenderer(continuationEndpoint))," +
+            "onResponseReceivedActions.appendContinuationItemsAction.continuationItems($musicResponsiveListItemRendererMask,continuationItemRenderer(continuationEndpoint))," +
             "onResponseReceivedEndpoints.appendContinuationItemsAction.continuationItems(musicResponsiveListItemRenderer($musicResponsiveListItemRendererMask),continuationItemRenderer(continuationEndpoint))")
     }.body<ContinuationResponse>()
 
