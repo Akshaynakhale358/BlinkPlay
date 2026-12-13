@@ -199,49 +199,66 @@ fun QuickPicks(
 
     // Each top-level shelf paints independently from its own first search/chart
     // response. Related-song enrichment runs afterward without blocking first paint.
+    // Network failures keep the last good data visible instead of cancelling the refresh.
     LaunchedEffect(refreshToken) {
         isLoadingSongsForYou = true
-        coroutineScope {
-            val forYouJob = launch {
-                val firstPaint = withContext(Dispatchers.IO) {
-                    fetchPersonalizedSongsForYouFirstPaint(refreshToken)
-                }
-                songsForYou = filterRegularSongDuration(firstPaint).distinctSongsByIdentity()
-                isLoadingSongsForYou = false
-
-                // Continue with the complete history/related/search pipeline after
-                // the first personalized candidates are already visible.
-                val recommendations = withContext(Dispatchers.IO) {
-                    fetchPersonalizedSongsForYou(refreshToken)
-                }
-                var finalRecommendations = filterRegularSongDuration(recommendations).distinctSongsByIdentity()
-                if (finalRecommendations.size < 5) {
-                    val fallback = fetchSearchAndRelatedBundle(
-                        listOf("popular Hindi hit songs India", "popular Marathi hit songs", "popular Indian pop songs")
-                    )
-                    finalRecommendations = filterRegularSongDuration(
-                        (finalRecommendations + fallback).distinctSongsByIdentity()
-                    )
-                }
-                songsForYou = finalRecommendations
-            }
-            val chartShelvesJob = launch {
-                withContext(Dispatchers.IO) {
-                    fetchIndiaDirectSongShelvesProgressive(refreshToken) { shelfKey, songs ->
-                        withContext(Dispatchers.Main.immediate) {
-                            when (shelfKey) {
-                                "trending" -> trendingSongs = filterRegularSongDuration(songs)
-                                "top" -> topSongs = filterRegularSongDuration(songs)
-                                "new" -> newReleases = filterRegularSongDuration(songs)
-                            }
+        try {
+            coroutineScope {
+                val forYouJob = launch {
+                    try {
+                        val firstPaint = withContext(Dispatchers.IO) {
+                            fetchPersonalizedSongsForYouFirstPaint(refreshToken)
                         }
+                        songsForYou = filterRegularSongDuration(firstPaint).distinctSongsByIdentity()
+
+                        // Continue with the complete history/related/search pipeline after
+                        // the first personalized candidates are already visible.
+                        val recommendations = withContext(Dispatchers.IO) {
+                            fetchPersonalizedSongsForYou(refreshToken)
+                        }
+                        var finalRecommendations = filterRegularSongDuration(recommendations).distinctSongsByIdentity()
+                        if (finalRecommendations.size < 5) {
+                            val fallback = fetchSearchAndRelatedBundle(
+                                listOf("popular Hindi hit songs India", "popular Marathi hit songs", "popular Indian pop songs")
+                            )
+                            finalRecommendations = filterRegularSongDuration(
+                                (finalRecommendations + fallback).distinctSongsByIdentity()
+                            )
+                        }
+                        songsForYou = finalRecommendations
+                    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        // Keep the previously displayed shelf if the source is unavailable.
+                    } finally {
+                        isLoadingSongsForYou = false
                     }
                 }
+                val chartShelvesJob = launch {
+                    try {
+                        withContext(Dispatchers.IO) {
+                            fetchIndiaDirectSongShelvesProgressive(refreshToken) { shelfKey, songs ->
+                                withContext(Dispatchers.Main.immediate) {
+                                    when (shelfKey) {
+                                        "trending" -> trendingSongs = filterRegularSongDuration(songs)
+                                        "top" -> topSongs = filterRegularSongDuration(songs)
+                                        "new" -> newReleases = filterRegularSongDuration(songs)
+                                    }
+                                }
+                            }
+                        }
+                    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        // Any shelves already delivered remain visible; retry on next refresh.
+                    }
+                }
+                forYouJob.join()
+                chartShelvesJob.join()
             }
-            forYouJob.join()
-            chartShelvesJob.join()
+        } finally {
+            markRefreshTaskComplete("songs")
         }
-        markRefreshTaskComplete("songs")
     }
 
     val songThumbnailSizeDp = Dimensions.thumbnails.song
