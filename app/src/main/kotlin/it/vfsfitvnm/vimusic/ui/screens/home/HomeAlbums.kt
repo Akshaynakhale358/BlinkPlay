@@ -115,7 +115,12 @@ fun HomeAlbums(
     var shelfAlbums by remember { mutableStateOf<Map<String, List<Innertube.AlbumItem>>>(emptyMap()) }
     var loading by remember { mutableStateOf(true) }
     var selectedShelf by remember { mutableStateOf<AlbumShelf?>(null) }
-    LaunchedEffect(homeResetKey) { if (homeResetKey > 0) selectedShelf = null }
+    LaunchedEffect(homeResetKey) {
+        if (homeResetKey > 0) {
+            selectedShelf = null
+            refreshKey++
+        }
+    }
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(refreshKey) {
