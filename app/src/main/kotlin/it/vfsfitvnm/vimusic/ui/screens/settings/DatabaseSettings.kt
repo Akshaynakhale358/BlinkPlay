@@ -23,8 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import it.vfsfitvnm.vimusic.Database
 import it.vfsfitvnm.vimusic.LocalPlayerAwareWindowInsets
-import it.vfsfitvnm.vimusic.internal
-import it.vfsfitvnm.vimusic.path
 import it.vfsfitvnm.vimusic.query
 import it.vfsfitvnm.vimusic.service.PlayerService
 import it.vfsfitvnm.vimusic.ui.components.themed.Header
@@ -57,7 +55,7 @@ fun DatabaseSettings() {
 
                 context.applicationContext.contentResolver.openOutputStream(uri)
                     ?.use { outputStream ->
-                        FileInputStream(Database.internal.path).use { inputStream ->
+                        FileInputStream(context.getDatabasePath("data.db").absolutePath).use { inputStream ->
                             inputStream.copyTo(outputStream)
                         }
                     }
@@ -74,7 +72,7 @@ fun DatabaseSettings() {
 
                 context.applicationContext.contentResolver.openInputStream(uri)
                     ?.use { inputStream ->
-                        FileOutputStream(Database.internal.path).use { outputStream ->
+                        FileOutputStream(context.getDatabasePath("data.db").absolutePath).use { outputStream ->
                             inputStream.copyTo(outputStream)
                         }
                     }
