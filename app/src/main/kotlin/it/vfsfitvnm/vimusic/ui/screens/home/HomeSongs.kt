@@ -225,10 +225,6 @@ fun HomeSongs(homeResetKey: Int = 0, onSearchClick: () -> Unit, onPlaylistClick:
     }
 
     LaunchedEffect(refreshToken) {
-        loadedCategorySongs = emptyMap()
-    }
-
-    LaunchedEffect(refreshToken) {
         if (refreshToken > 0) {
             // Let visible cards finish their fresh search requests before ending the indicator.
             delay(1400)
@@ -371,7 +367,6 @@ private fun HomeSongCategoryCard(
 
     LaunchedEffect(category, dailySeed, refreshToken, retryKey) {
         failed = false
-        songs = null
         val collected = mutableListOf<Innertube.SongItem>()
         for (attempt in 0 until 4) {
             val cycle = refreshToken + attempt
