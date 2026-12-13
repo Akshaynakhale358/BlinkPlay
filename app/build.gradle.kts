@@ -22,7 +22,8 @@ android {
         // that one has to be ours: the original already occupies the old id on F-Droid, and
         // two apps cannot share it.
         applicationId = "net.m4j.BlinkPlayPodcast"
-        minSdk = 23
+        // Compose BOM 2026.12 uses material3-ripple, which requires API 24.
+        minSdk = 24
         targetSdk = 36
         versionCode = 23
         versionName = "0.6.2"
