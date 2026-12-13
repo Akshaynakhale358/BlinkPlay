@@ -143,6 +143,7 @@ dependencies {
     ksp(libs.room.compiler)
 
     coreLibraryDesugaring(libs.desugaring)
+    testImplementation(libs.junit)
 }
 
 // App launcher branding: BlinkPlay.
