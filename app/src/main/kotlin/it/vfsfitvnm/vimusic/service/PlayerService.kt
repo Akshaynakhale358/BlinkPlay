@@ -400,24 +400,41 @@ class PlayerService : InvincibleService(), Player.Listener, PlaybackStatsListene
             error
         )
 
-        // ExoPlayer already retries individual loads. If the final failure is a
-        // transient HTTP/network I/O error, retry preparing the same item twice.
-        if (mediaId == null || error.errorCode !in 2000..2999 || playbackRecoveryAttempts >= 2) {
+        if (mediaId == null) return
+
+        // Retry transient network/HTTP failures twice before moving on to the next track.
+        if (error.errorCode in 2000..2999 && playbackRecoveryAttempts < 2) {
+            playbackRecoveryAttempts += 1
+            val attempt = playbackRecoveryAttempts
+            Handler(mainLooper).postDelayed({
+                if (
+                    player.currentMediaItem?.mediaId == mediaId &&
+                    player.playbackState == Player.STATE_IDLE
+                ) {
+                    Log.w(TAG, "retrying playback after I/O error (attempt $attempt)")
+                    player.prepare()
+                    player.play()
+                }
+            }, 1200L * attempt)
             return
         }
 
-        playbackRecoveryAttempts += 1
-        val attempt = playbackRecoveryAttempts
+        // A track that still cannot play must not leave the rest of the queue stalled.
         Handler(mainLooper).postDelayed({
             if (
                 player.currentMediaItem?.mediaId == mediaId &&
                 player.playbackState == Player.STATE_IDLE
             ) {
-                Log.w(TAG, "retrying playback after I/O error (attempt $attempt)")
+                when {
+                    player.hasNextMediaItem() -> player.seekToNextMediaItem()
+                    player.mediaItemCount > 1 -> player.seekTo(0, 0)
+                    else -> return@postDelayed
+                }
                 player.prepare()
                 player.play()
+                Log.w(TAG, "skipped failed track and resumed the queue")
             }
-        }, 1200L * attempt)
+        }, 700L)
     }
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
