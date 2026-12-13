@@ -16,7 +16,7 @@ import android.os.Process
 import android.service.media.MediaBrowserService
 import androidx.annotation.DrawableRes
 import androidx.core.net.toUri
-import androidx.core.os.bundleOf
+import android.os.Bundle
 import androidx.media3.common.Player
 import androidx.media3.datasource.cache.Cache
 import it.vfsfitvnm.innertube.models.NavigationEndpoint
@@ -96,18 +96,18 @@ class PlayerMediaBrowserService : MediaBrowserService(), ServiceConnection {
             // as the phone is plugged in, without the driver touching anything.
             if (rootHints?.getBoolean(EXTRA_RECENT) == true) return BrowserRoot(
                 MediaId.recent,
-                bundleOf(EXTRA_RECENT to true)
+                Bundle().apply { putBoolean(EXTRA_RECENT, true) }
             )
 
             BrowserRoot(
                 MediaId.root,
-                bundleOf(
+                Bundle().apply {
                     // Categories render as artwork tiles rather than a column of text, and songs
                     // as a list, which is what makes the browser readable at a glance.
-                    ContentStyle.BROWSABLE_HINT to ContentStyle.GRID,
-                    ContentStyle.PLAYABLE_HINT to ContentStyle.LIST,
-                    ContentStyle.SUPPORTED to true
-                )
+                    putInt(ContentStyle.BROWSABLE_HINT, ContentStyle.GRID)
+                    putInt(ContentStyle.PLAYABLE_HINT, ContentStyle.LIST)
+                    putBoolean(ContentStyle.SUPPORTED, true)
+                }
             )
         } else {
             null
@@ -271,10 +271,10 @@ class PlayerMediaBrowserService : MediaBrowserService(), ServiceConnection {
      * Style hints travel on the item whose *children* they describe, so a browsable can pick its
      * own layout rather than inheriting whatever the root asked for.
      */
-    private fun styleExtras(browsable: Int, playable: Int) = bundleOf(
-        ContentStyle.BROWSABLE_HINT to browsable,
-        ContentStyle.PLAYABLE_HINT to playable
-    )
+    private fun styleExtras(browsable: Int, playable: Int) = Bundle().apply {
+        putInt(ContentStyle.BROWSABLE_HINT, browsable)
+        putInt(ContentStyle.PLAYABLE_HINT, playable)
+    }
 
     private fun browsable(
         mediaId: String,
@@ -302,7 +302,7 @@ class PlayerMediaBrowserService : MediaBrowserService(), ServiceConnection {
             .setTitle(title)
             .setSubtitle(subtitle)
             .setIconUri(uriFor(icon))
-            .setExtras(bundleOf(ContentStyle.GROUP_TITLE_HINT to "Start something"))
+            .setExtras(Bundle().apply { putString(ContentStyle.GROUP_TITLE_HINT, "Start something") })
             .build(),
         BrowserMediaItem.FLAG_PLAYABLE
     )
