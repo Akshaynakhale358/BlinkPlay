@@ -327,7 +327,7 @@ fun MediaItemMenu(
             val slideDirection =
                 if (targetState) AnimatedContentTransitionScope.SlideDirection.Left else AnimatedContentTransitionScope.SlideDirection.Right
 
-            slideIntoContainer(slideDirection, animationSpec) with
+            slideIntoContainer(slideDirection, animationSpec) togetherWith
                     slideOutOfContainer(slideDirection, animationSpec)
         }
     ) { currentIsViewingPlaylists ->
