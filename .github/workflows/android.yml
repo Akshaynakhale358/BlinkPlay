@@ -1,4 +1,8 @@
 name: CI
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 # Build BlinkPlay APK after UI and podcast mini-player fixes
 # Build trigger for safe baseline verification
 
