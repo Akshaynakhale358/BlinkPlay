@@ -12,7 +12,7 @@ import io.ktor.client.request.parameter
 import io.ktor.http.ContentType
 import io.ktor.http.encodeURLParameter
 import io.ktor.serialization.kotlinx.json.json
-import io.ktor.util.decodeBase64String
+import java.util.Base64
 import it.vfsfitvnm.kugou.models.DownloadLyricsResponse
 import it.vfsfitvnm.kugou.models.SearchLyricsResponse
 import it.vfsfitvnm.kugou.models.SearchSongResponse
@@ -87,7 +87,7 @@ object KuGou {
             parameter("fmt", "lrc")
             parameter("id", id)
             parameter("accesskey", accessKey)
-        }.body<DownloadLyricsResponse>().content.decodeBase64String().let(::Lyrics)
+        }.body<DownloadLyricsResponse>().content.let { String(Base64.getDecoder().decode(it), Charsets.UTF_8) }.let(::Lyrics)
     }
 
     private suspend fun searchLyricsByHash(hash: String): List<SearchLyricsResponse.Candidate> {
