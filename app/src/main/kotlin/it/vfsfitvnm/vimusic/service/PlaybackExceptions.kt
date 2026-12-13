@@ -1,3 +1,5 @@
+@file:OptIn(androidx.media3.common.util.UnstableApi::class)
+
 package it.vfsfitvnm.vimusic.service
 
 import androidx.media3.common.PlaybackException
