@@ -115,7 +115,7 @@ fun BoxScope.FloatingActions(
     onClick: (() -> Unit)? = null,
     transparentIconBackground: Boolean = false
 ) {
-    val transition = transitionState.rememberTransition(label = "")
+    val transition = rememberTransition(transitionState = transitionState, label = "")
 
     val bottomPaddingValues = windowInsets.only(WindowInsetsSides.Bottom).asPaddingValues()
 
