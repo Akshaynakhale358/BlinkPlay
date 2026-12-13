@@ -25,7 +25,7 @@ internal fun songDuplicateIdentity(song: Innertube.SongItem): String {
         .replace(Regex("[^\\p{L}\\p{N}]"), " ")
         .replace(Regex("\\s+"), " ")
         .trim()
-    return if (title.isBlank()) "video:" + song.key else title + "|" + artist
+    return if (title.isBlank() || artist.isBlank()) "video:" + song.key else title + "|" + artist
 }
 
 @PublishedApi
