@@ -32,6 +32,7 @@ import it.vfsfitvnm.vimusic.ui.styling.LocalAppearance
 import it.vfsfitvnm.vimusic.utils.color
 import it.vfsfitvnm.vimusic.utils.secondary
 import it.vfsfitvnm.vimusic.utils.semiBold
+import androidx.compose.runtime.mutableIntStateOf
 
 @ExperimentalFoundationApi
 @ExperimentalAnimationApi
@@ -40,7 +41,7 @@ fun SettingsScreen() {
     val saveableStateHolder = rememberSaveableStateHolder()
 
     val (tabIndex, onTabChanged) = rememberSaveable {
-        mutableStateOf(0)
+        mutableIntStateOf(0)
     }
 
     RouteHandler(listenToGlobalEmitter = true) {

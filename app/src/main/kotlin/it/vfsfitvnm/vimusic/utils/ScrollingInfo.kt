@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableIntStateOf
 
 data class ScrollingInfo(
     val isScrollingDown: Boolean = false,
@@ -22,11 +23,11 @@ data class ScrollingInfo(
 @Composable
 fun LazyListState.scrollingInfo(): ScrollingInfo {
     var previousIndex by remember(this) {
-        mutableStateOf(firstVisibleItemIndex)
+        mutableIntStateOf(firstVisibleItemIndex)
     }
 
     var previousScrollOffset by remember(this) {
-        mutableStateOf(firstVisibleItemScrollOffset)
+        mutableIntStateOf(firstVisibleItemScrollOffset)
     }
 
     return remember(this) {
@@ -50,11 +51,11 @@ fun LazyListState.scrollingInfo(): ScrollingInfo {
 @Composable
 fun LazyGridState.scrollingInfo(): ScrollingInfo {
     var previousIndex by remember(this) {
-        mutableStateOf(firstVisibleItemIndex)
+        mutableIntStateOf(firstVisibleItemIndex)
     }
 
     var previousScrollOffset by remember(this) {
-        mutableStateOf(firstVisibleItemScrollOffset)
+        mutableIntStateOf(firstVisibleItemScrollOffset)
     }
 
     return remember(this) {
@@ -78,7 +79,7 @@ fun LazyGridState.scrollingInfo(): ScrollingInfo {
 @Composable
 fun ScrollState.scrollingInfo(): ScrollingInfo {
     var previousValue by remember(this) {
-        mutableStateOf(value)
+        mutableIntStateOf(value)
     }
 
     return remember(this) {

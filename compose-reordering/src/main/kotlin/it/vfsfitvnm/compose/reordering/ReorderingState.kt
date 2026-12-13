@@ -21,6 +21,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.runtime.mutableIntStateOf
 
 @Stable
 class ReorderingState(
@@ -33,9 +34,9 @@ class ReorderingState(
 ) {
     internal val offset = Animatable(0, Int.VectorConverter)
 
-    internal var draggingIndex by mutableStateOf(-1)
-    internal var reachedIndex by mutableStateOf(-1)
-    internal var draggingItemSize by mutableStateOf(0)
+    internal var draggingIndex by mutableIntStateOf(-1)
+    internal var reachedIndex by mutableIntStateOf(-1)
+    internal var draggingItemSize by mutableIntStateOf(0)
 
     lateinit var itemInfo: LazyListItemInfo
 

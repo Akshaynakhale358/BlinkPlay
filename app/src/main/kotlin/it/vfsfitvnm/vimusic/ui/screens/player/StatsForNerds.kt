@@ -46,6 +46,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withContext
+import androidx.compose.runtime.mutableLongStateOf
 
 @Composable
 fun StatsForNerds(
@@ -64,7 +65,7 @@ fun StatsForNerds(
         exit = fadeOut(),
     ) {
         var cachedBytes by remember(mediaId) {
-            mutableStateOf(binder.cache.getCachedBytes(mediaId, 0, -1))
+            mutableLongStateOf(binder.cache.getCachedBytes(mediaId, 0, -1))
         }
 
         var format by remember {
