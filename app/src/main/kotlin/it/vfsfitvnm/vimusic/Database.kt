@@ -9,6 +9,7 @@ import android.database.sqlite.SQLiteDatabase.CONFLICT_IGNORE
 import android.os.Parcel
 import androidx.core.database.getFloatOrNull
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaLibraryInfo
 import androidx.room.AutoMigration
 import androidx.room.Dao
 import androidx.room.Delete
@@ -784,14 +785,14 @@ object Converters {
                 val bundle = parcel.readBundle(MediaItem::class.java.classLoader)
                 parcel.recycle()
 
-                bundle?.let(MediaItem::fromBundle)
+                bundle?.let { MediaItem.fromBundle(it, MediaLibraryInfo.INTERFACE_VERSION) }
             }.getOrNull()
         }
     }
 
     @TypeConverter
     fun mediaItemToByteArray(mediaItem: MediaItem?): ByteArray? {
-        return mediaItem?.toBundle()?.let { persistableBundle ->
+        return mediaItem?.toBundle(MediaLibraryInfo.INTERFACE_VERSION)?.let { persistableBundle ->
             val parcel = Parcel.obtain()
             parcel.writeBundle(persistableBundle)
             val bytes = parcel.marshall()
