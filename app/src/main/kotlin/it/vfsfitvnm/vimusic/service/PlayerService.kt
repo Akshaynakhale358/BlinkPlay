@@ -321,12 +321,20 @@ class PlayerService : InvincibleService(), Player.Listener, PlaybackStatsListene
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         if (!player.shouldBePlaying) {
-            broadCastPendingIntent<NotificationDismissReceiver>().send()
+            // The user dismissed the app while playback is stopped. Do not let the
+            // paused-service keep-alive recreate a detached media notification.
+            isInvincibilityEnabled = false
+            makeInvincible(false)
+            stopForegroundAndRemoveNotification()
+            stopSelf()
         }
         super.onTaskRemoved(rootIntent)
     }
 
     override fun onDestroy() {
+        // A detached notification otherwise survives after the service and MediaSession end.
+        makeInvincible(false)
+        stopForegroundAndRemoveNotification()
         maybeSavePlayerQueue()
         // Stop warm-up, radio, timer, and metadata jobs before releasing player resources.
         coroutineScope.cancel()
@@ -1215,6 +1223,16 @@ class PlayerService : InvincibleService(), Player.Listener, PlaybackStatsListene
 
     private fun createMediaSourceFactory(): MediaSource.Factory {
         return DefaultMediaSourceFactory(createDataSourceFactory(), createExtractorsFactory())
+    }
+
+    private fun stopForegroundAndRemoveNotification() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+        } else {
+            @Suppress("DEPRECATION")
+            stopForeground(true)
+        }
+        notificationManager?.cancel(NotificationId)
     }
 
     private fun stopForegroundKeepingNotification() {
