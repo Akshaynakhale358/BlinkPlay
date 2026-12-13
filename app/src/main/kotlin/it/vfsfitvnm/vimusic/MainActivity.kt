@@ -85,6 +85,8 @@ import it.vfsfitvnm.vimusic.utils.asMediaItem
 import it.vfsfitvnm.vimusic.utils.colorPaletteModeKey
 import it.vfsfitvnm.vimusic.utils.colorPaletteNameKey
 import it.vfsfitvnm.vimusic.utils.forcePlay
+import it.vfsfitvnm.vimusic.utils.homeScreenTabIndexKey
+import it.vfsfitvnm.vimusic.utils.artistScreenTabIndexKey
 import it.vfsfitvnm.vimusic.utils.getEnum
 import it.vfsfitvnm.vimusic.utils.intent
 import it.vfsfitvnm.vimusic.utils.isAtLeastAndroid8
@@ -125,6 +127,15 @@ class MainActivity : ComponentActivity(), PersistMapOwner {
     @OptIn(ExperimentalFoundationApi::class, ExperimentalAnimationApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // A fresh app launch always starts on Quick Picks. Preserve the selected
+        // tab during configuration changes, but do not restore an old page after relaunch.
+        if (savedInstanceState == null) {
+            preferences.edit()
+                .putInt(homeScreenTabIndexKey, 0)
+                .putInt(artistScreenTabIndexKey, 0)
+                .apply()
+        }
 
         @Suppress("DEPRECATION", "UNCHECKED_CAST")
         persistMap = lastCustomNonConfigurationInstance as? PersistMap ?: PersistMap()
