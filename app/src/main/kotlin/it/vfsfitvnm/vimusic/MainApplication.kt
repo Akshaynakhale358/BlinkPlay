@@ -22,7 +22,10 @@ class MainApplication : Application(), ImageLoaderFactory {
             30, TimeUnit.MINUTES
         ).setInitialDelay(30, TimeUnit.MINUTES).build()
 
-        WorkManager.getInstance(this).enqueueUniquePeriodicWork(
+        val workManager = WorkManager.getInstance(this)
+        // Remove the previous 24-hour schedule so both periodic workers do not run.
+        workManager.cancelUniqueWork("blinkplay_daily_cache_cleanup")
+        workManager.enqueueUniquePeriodicWork(
             "blinkplay_cache_cleanup_30m",
             ExistingPeriodicWorkPolicy.UPDATE,
             cacheCleanup
