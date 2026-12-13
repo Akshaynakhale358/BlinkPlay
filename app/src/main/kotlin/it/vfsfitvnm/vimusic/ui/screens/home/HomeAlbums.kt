@@ -122,6 +122,7 @@ fun HomeAlbums(
     LaunchedEffect(homeResetKey) {
         if (homeResetKey > 0) {
             selectedShelf = null
+            previouslyShownAlbumIds = emptySet()
             refreshKey++
         }
     }
@@ -329,7 +330,12 @@ fun HomeAlbums(
     @OptIn(ExperimentalMaterial3Api::class)
     PullToRefreshBox(
         isRefreshing = loading,
-        onRefresh = { refreshKey++ },
+        onRefresh = {
+            // Allow the refreshed response to replace the previous album set,
+            // rather than filtering every already-seen album out of the new result.
+            previouslyShownAlbumIds = emptySet()
+            refreshKey++
+        },
         modifier = Modifier.fillMaxSize()
     ) {
         LazyColumn(
