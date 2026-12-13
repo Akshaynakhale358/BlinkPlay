@@ -36,9 +36,11 @@ import it.vfsfitvnm.vimusic.LocalPlayerAwareWindowInsets
 import it.vfsfitvnm.vimusic.ui.components.ShimmerHost
 import it.vfsfitvnm.vimusic.ui.components.themed.FloatingActionsContainerWithScrollToTop
 import it.vfsfitvnm.vimusic.ui.screens.browse.personalizeSongItems
+import it.vfsfitvnm.vimusic.ui.screens.home.distinctSongsByIdentity
 import it.vfsfitvnm.vimusic.ui.styling.LocalAppearance
 import it.vfsfitvnm.vimusic.utils.center
 import it.vfsfitvnm.vimusic.utils.secondary
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -88,6 +90,8 @@ inline fun <T : Innertube.Item> ItemsPage(
                     withContext(Dispatchers.IO) {
                         currentItemsPageProvider(itemsPage?.continuation)
                     }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
                 } catch (exception: Exception) {
                     Result.failure(exception)
                 }
@@ -111,9 +115,10 @@ inline fun <T : Innertube.Item> ItemsPage(
                                 val pageItems = mergedPage.items.orEmpty()
                                 if (pageItems.isNotEmpty() && pageItems.all { it is Innertube.SongItem }) {
                                     @Suppress("UNCHECKED_CAST")
-                                    val rankedSongs = personalizeSongItems(
-                                        pageItems.filterIsInstance<Innertube.SongItem>()
-                                    ) as List<T>
+                                    val uniqueSongs = pageItems
+                                        .filterIsInstance<Innertube.SongItem>()
+                                        .distinctSongsByIdentity()
+                                    val rankedSongs = personalizeSongItems(uniqueSongs) as List<T>
                                     itemsPage = mergedPage.copy(items = rankedSongs)
                                 } else {
                                     itemsPage = mergedPage
