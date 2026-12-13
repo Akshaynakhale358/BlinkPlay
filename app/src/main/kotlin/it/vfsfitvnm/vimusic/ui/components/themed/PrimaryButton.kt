@@ -135,9 +135,9 @@ fun MiniPlayerActionButton(
                     }
 
                     if (mediaItem != null) {
-                        binder?.stopRadio()
+                        binder.stopRadio()
                         player.forcePlay(mediaItem)
-                        binder?.setupRadio(
+                        binder.setupRadio(
                             NavigationEndpoint.Endpoint.Watch(
                                 videoId = mediaItem.mediaId
                             )
