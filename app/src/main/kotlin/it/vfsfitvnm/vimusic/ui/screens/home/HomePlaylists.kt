@@ -179,20 +179,6 @@ fun HomePlaylists(
                 )
             }
 
-            item(key = "offline") {
-                PlaylistItem(
-                    icon = R.drawable.airplane,
-                    colorTint = colorPalette.blue,
-                    name = "Offline",
-                    songCount = null,
-                    thumbnailSizeDp = thumbnailSizeDp,
-                    alternative = true,
-                    modifier = Modifier
-                        .clickable(onClick = { onBuiltInPlaylist(BuiltInPlaylist.Offline) })
-                        .animateItem()
-                )
-            }
-
             items(items = items, key = { it.playlist.id }) { playlistPreview ->
                 PlaylistItem(
                     playlist = playlistPreview,
