@@ -232,7 +232,7 @@ fun ArtistScreen(browseId: String) {
                                             ?.let { endpoint ->
                                                 val fallbackPage = Innertube.ItemsPage(
                                                     items = artistPage?.songs,
-                                                    continuation = null
+                                                    continuation = artistPage?.songsContinuation
                                                 )
                                                 Innertube.itemsPage(
                                                     body = BrowseBody(
