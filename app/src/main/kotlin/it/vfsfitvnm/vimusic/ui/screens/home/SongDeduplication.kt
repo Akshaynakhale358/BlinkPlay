@@ -2,6 +2,13 @@ package it.vfsfitvnm.vimusic.ui.screens.home
 
 import it.vfsfitvnm.innertube.Innertube
 
+private val bracketedMetadataRegex = Regex("\\[[^]]*]")
+private val parentheticalMetadataRegex = Regex("\\([^)]*(official|audio|video|lyrics|lyric|4k|hd|remaster)[^)]*\\)")
+private val titleMetadataRegex = Regex("\\b(official audio|official video|music video|lyric video|lyrics video|audio|video|lyrics|lyrical|4k|hd|full song|visualizer)\\b")
+private val featuredArtistRegex = Regex("\\b(feat|featuring|ft)\\b.*$")
+private val nonAlphanumericRegex = Regex("[^\\p{L}\\p{N}]")
+private val whitespaceRegex = Regex("\\s+")
+
 /**
  * YouTube Music can return one recording as Official Audio, Official Video,
  * lyric video, or another upload with a different video ID. Compare normalized
@@ -10,20 +17,17 @@ import it.vfsfitvnm.innertube.Innertube
 internal fun songDuplicateIdentity(song: Innertube.SongItem): String {
     val title = song.info?.name.orEmpty()
         .lowercase()
-        .replace(Regex("\\[[^]]*]"), " ")
-        .replace(Regex("\\([^)]*(official|audio|video|lyrics|lyric|4k|hd|remaster)[^)]*\\)"), " ")
-        .replace(
-            Regex("\\b(official audio|official video|music video|lyric video|lyrics video|audio|video|lyrics|lyrical|4k|hd|full song|visualizer)\\b"),
-            " "
-        )
-        .replace(Regex("[^\\p{L}\\p{N}]"), " ")
-        .replace(Regex("\\s+"), " ")
+        .replace(bracketedMetadataRegex, " ")
+        .replace(parentheticalMetadataRegex, " ")
+        .replace(titleMetadataRegex, " ")
+        .replace(nonAlphanumericRegex, " ")
+        .replace(whitespaceRegex, " ")
         .trim()
     val artist = song.authors.orEmpty().firstOrNull()?.name.orEmpty()
         .lowercase()
-        .replace(Regex("\\b(feat|featuring|ft)\\b.*$"), " ")
-        .replace(Regex("[^\\p{L}\\p{N}]"), " ")
-        .replace(Regex("\\s+"), " ")
+        .replace(featuredArtistRegex, " ")
+        .replace(nonAlphanumericRegex, " ")
+        .replace(whitespaceRegex, " ")
         .trim()
     return if (title.isBlank() || artist.isBlank()) "video:" + song.key else title + "|" + artist
 }
