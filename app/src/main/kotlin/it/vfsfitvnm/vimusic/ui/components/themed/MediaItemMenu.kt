@@ -1,3 +1,5 @@
+@file:OptIn(androidx.media3.common.util.UnstableApi::class)
+
 package it.vfsfitvnm.vimusic.ui.components.themed
 
 import android.content.Intent
