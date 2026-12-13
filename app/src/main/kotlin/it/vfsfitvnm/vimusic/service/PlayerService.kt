@@ -17,6 +17,7 @@ import android.content.res.Configuration
 import android.database.SQLException
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.graphics.drawable.Icon
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
@@ -29,6 +30,7 @@ import android.media.audiofx.Virtualizer
 import android.media.session.MediaSession
 import android.media.Rating
 import android.os.Bundle
+import android.os.Build
 import android.media.session.PlaybackState
 import android.net.Uri
 import android.util.Log
@@ -287,7 +289,6 @@ class PlayerService : InvincibleService(), Player.Listener, PlaybackStatsListene
         player.addAnalyticsListener(PlaybackStatsListener(false, this))
 
         mediaSession = MediaSession(baseContext, "PlayerService")
-        mediaSession.setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS or MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS)
         mediaSession.setCallback(SessionCallback(player))
         mediaSession.setRatingType(Rating.RATING_HEART)
         mediaSession.setPlaybackState(playbackState)
@@ -838,7 +839,7 @@ class PlayerService : InvincibleService(), Player.Listener, PlaybackStatsListene
             if (notification == null) {
                 isNotificationStarted = false
                 makeInvincible(false)
-                stopForeground(false)
+                stopForegroundKeepingNotification()
                 sendCloseEqualizerIntent()
                 notificationManager?.cancel(NotificationId)
                 return
@@ -853,7 +854,7 @@ class PlayerService : InvincibleService(), Player.Listener, PlaybackStatsListene
             } else {
                 if (!player.shouldBePlaying) {
                     isNotificationStarted = false
-                    stopForeground(false)
+                    stopForegroundKeepingNotification()
                     makeInvincible(true)
                     sendCloseEqualizerIntent()
                 }
@@ -910,11 +911,7 @@ class PlayerService : InvincibleService(), Player.Listener, PlaybackStatsListene
 
         val mediaMetadata = player.mediaMetadata
 
-        val builder = if (isAtLeastAndroid8) {
-            Notification.Builder(applicationContext, NotificationChannelId)
-        } else {
-            Notification.Builder(applicationContext)
-        }
+        val builder = notificationBuilder()
             .setContentTitle(mediaMetadata.title)
             .setContentText(mediaMetadata.artist)
             .setSubText(player.playerError?.message)
@@ -938,13 +935,15 @@ class PlayerService : InvincibleService(), Player.Listener, PlaybackStatsListene
                     .setShowActionsInCompactView(0, 1, 2)
                     .setMediaSession(mediaSession.sessionToken)
             )
-            .addAction(R.drawable.play_skip_back, "Skip back", prevIntent)
+            .addAction(Notification.Action.Builder(Icon.createWithResource(applicationContext, R.drawable.play_skip_back), "Skip back", prevIntent).build())
             .addAction(
-                if (player.shouldBePlaying) R.drawable.pause else R.drawable.play,
-                if (player.shouldBePlaying) "Pause" else "Play",
-                if (player.shouldBePlaying) pauseIntent else playIntent
+                Notification.Action.Builder(
+                    Icon.createWithResource(applicationContext, if (player.shouldBePlaying) R.drawable.pause else R.drawable.play),
+                    if (player.shouldBePlaying) "Pause" else "Play",
+                    if (player.shouldBePlaying) pauseIntent else playIntent
+                ).build()
             )
-            .addAction(R.drawable.play_skip_forward, "Skip forward", nextIntent)
+            .addAction(Notification.Action.Builder(Icon.createWithResource(applicationContext, R.drawable.play_skip_forward), "Skip forward", nextIntent).build())
 
         bitmapProvider.load(mediaMetadata.artworkUri) { bitmap ->
             maybeShowSongCoverInLockScreen()
@@ -1215,6 +1214,22 @@ class PlayerService : InvincibleService(), Player.Listener, PlaybackStatsListene
 
     private fun createMediaSourceFactory(): MediaSource.Factory {
         return DefaultMediaSourceFactory(createDataSourceFactory(), createExtractorsFactory())
+    }
+
+    private fun stopForegroundKeepingNotification() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            stopForeground(STOP_FOREGROUND_DETACH)
+        } else {
+            @Suppress("DEPRECATION")
+            stopForeground(false)
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun notificationBuilder(): Notification.Builder = if (isAtLeastAndroid8) {
+        Notification.Builder(applicationContext, NotificationChannelId)
+    } else {
+        Notification.Builder(applicationContext)
     }
 
     private fun createExtractorsFactory(): ExtractorsFactory {
