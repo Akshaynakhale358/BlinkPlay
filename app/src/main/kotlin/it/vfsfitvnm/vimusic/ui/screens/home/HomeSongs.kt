@@ -372,7 +372,6 @@ private fun HomeSongCategoryCard(
     LaunchedEffect(category, dailySeed, refreshToken, retryKey) {
         failed = false
         songs = null
-        onSongsLoaded(category.name, emptyList())
         val collected = mutableListOf<Innertube.SongItem>()
         for (attempt in 0 until 4) {
             val cycle = refreshToken + attempt
