@@ -4,9 +4,9 @@ package it.vfsfitvnm.vimusic.utils
 
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.text.format.DateUtils
 import androidx.core.net.toUri
-import androidx.core.os.bundleOf
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import it.vfsfitvnm.innertube.Innertube
@@ -27,12 +27,12 @@ val Innertube.SongItem.asMediaItem: MediaItem
                 .setAlbumTitle(album?.name)
                 .setArtworkUri(thumbnail?.url?.toUri())
                 .setExtras(
-                    bundleOf(
-                        "albumId" to album?.endpoint?.browseId,
-                        "durationText" to durationText,
-                        "artistNames" to authors?.filter { it.endpoint != null }?.mapNotNull { it.name },
-                        "artistIds" to authors?.mapNotNull { it.endpoint?.browseId },
-                    )
+                    Bundle().apply {
+                        putString("albumId", album?.endpoint?.browseId)
+                        putString("durationText", durationText)
+                        putStringArrayList("artistNames", authors?.filter { it.endpoint != null }?.mapNotNull { it.name }?.let(::ArrayList))
+                        putStringArrayList("artistIds", authors?.mapNotNull { it.endpoint?.browseId }?.let(::ArrayList))
+                    }
                 )
                 .build()
         )
@@ -49,11 +49,11 @@ val Innertube.VideoItem.asMediaItem: MediaItem
                 .setArtist(authors?.joinToString("") { it.name ?: "" })
                 .setArtworkUri(thumbnail?.url?.toUri())
                 .setExtras(
-                    bundleOf(
-                        "durationText" to durationText,
-                        "artistNames" to if (isOfficialMusicVideo) authors?.filter { it.endpoint != null }?.mapNotNull { it.name } else null,
-                        "artistIds" to if (isOfficialMusicVideo) authors?.mapNotNull { it.endpoint?.browseId } else null,
-                    )
+                    Bundle().apply {
+                        putString("durationText", durationText)
+                        putStringArrayList("artistNames", if (isOfficialMusicVideo) authors?.filter { it.endpoint != null }?.mapNotNull { it.name }?.let(::ArrayList) else null)
+                        putStringArrayList("artistIds", if (isOfficialMusicVideo) authors?.mapNotNull { it.endpoint?.browseId }?.let(::ArrayList) else null)
+                    }
                 )
                 .build()
         )
@@ -67,9 +67,7 @@ val Song.asMediaItem: MediaItem
                 .setArtist(artistsText)
                 .setArtworkUri(thumbnailUrl?.toUri())
                 .setExtras(
-                    bundleOf(
-                        "durationText" to durationText
-                    )
+                    Bundle().apply { putString("durationText", durationText) }
                 )
                 .build()
         )
