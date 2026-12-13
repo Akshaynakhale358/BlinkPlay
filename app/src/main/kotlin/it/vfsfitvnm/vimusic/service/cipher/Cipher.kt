@@ -22,6 +22,14 @@ object Cipher {
 
     val signatureTimestamp: Int? get() = info?.signatureTimestamp
 
+    /** Releases the offscreen WebView when the playback service is destroyed. */
+    fun release() {
+        val current = webView
+        webView = null
+        info = null
+        current?.close()
+    }
+
     /** Downloads and prepares the player script if that has not happened yet. */
     suspend fun ensureReady(context: Context, forceRefresh: Boolean = false): Boolean = lock.withLock {
         if (!forceRefresh && webView != null && info != null) return@withLock true

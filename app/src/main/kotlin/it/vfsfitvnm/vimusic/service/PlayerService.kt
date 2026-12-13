@@ -328,6 +328,7 @@ class PlayerService : InvincibleService(), Player.Listener, PlaybackStatsListene
         // Stop warm-up, radio, timer, and metadata jobs before releasing player resources.
         coroutineScope.cancel()
         poTokenGenerator.close()
+        Cipher.release()
 
         preferences.unregisterOnSharedPreferenceChangeListener(this)
 

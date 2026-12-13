@@ -813,5 +813,3 @@ fun transaction(block: () -> Unit) = with(DatabaseInitializer.Instance) {
     }
 }
 
-val RoomDatabase.path: String?
-    get() = openHelper.writableDatabase.path

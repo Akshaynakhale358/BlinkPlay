@@ -37,6 +37,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -271,6 +272,7 @@ fun QuickPicks(
     val playlistThumbnailSizePx = playlistThumbnailSizeDp.px
 
     val scrollState = rememberScrollState()
+    val showScrollToTop by remember { derivedStateOf { scrollState.value > 300 } }
     val scope = rememberCoroutineScope()
 
     fun requestCategoryLoad(category: DiscoverySubcategory, cycle: Int) {
@@ -828,7 +830,7 @@ fun QuickPicks(
             }
         }
 
-        if (scrollState.value > 300) {
+        if (showScrollToTop) {
             BasicText(
                 text = "↑",
                 style = typography.s.semiBold.copy(color = Color.White),
