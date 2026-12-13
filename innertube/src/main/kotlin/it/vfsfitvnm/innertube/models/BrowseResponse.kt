@@ -18,7 +18,8 @@ data class BrowseResponse(
     )
 
     @Serializable
-    data class Header @OptIn(ExperimentalSerializationApi::class) constructor(
+    @OptIn(ExperimentalSerializationApi::class)
+    data class Header(
         @JsonNames("musicVisualHeaderRenderer")
         val musicImmersiveHeaderRenderer: MusicImmersiveHeaderRenderer? = null,
         val musicDetailHeaderRenderer: MusicDetailHeaderRenderer? = null,
