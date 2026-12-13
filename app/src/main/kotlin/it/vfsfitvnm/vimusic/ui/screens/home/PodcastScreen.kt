@@ -73,6 +73,35 @@ private data class PodcastEpisode(
     val artwork: String
 )
 
+private data class PodcastCacheEntry<T>(val savedAt: Long, val value: T)
+
+private object PodcastMemoryCache {
+    private const val popularTtlMs = 10 * 60 * 1000L
+    private const val episodeTtlMs = 10 * 60 * 1000L
+    private val popular = java.util.concurrent.ConcurrentHashMap<String, PodcastCacheEntry<List<PodcastSearchResult>>>()
+    private val episodes = java.util.concurrent.ConcurrentHashMap<String, PodcastCacheEntry<List<PodcastEpisode>>>()
+
+    fun popular(country: String): List<PodcastSearchResult>? =
+        popular[country]?.takeIf { System.currentTimeMillis() - it.savedAt < popularTtlMs }?.value
+
+    fun savePopular(country: String, value: List<PodcastSearchResult>) {
+        popular[country] = PodcastCacheEntry(System.currentTimeMillis(), value)
+    }
+
+    fun episodes(feedUrl: String): List<PodcastEpisode>? =
+        episodes[feedUrl]?.takeIf { System.currentTimeMillis() - it.savedAt < episodeTtlMs }?.value
+
+    fun saveEpisodes(feedUrl: String, value: List<PodcastEpisode>) {
+        episodes[feedUrl] = PodcastCacheEntry(System.currentTimeMillis(), value)
+    }
+}
+
+private val podcastHttpClient: OkHttpClient by lazy {
+    OkHttpClient.Builder()
+        .retryOnConnectionFailure(true)
+        .build()
+}
+
 @Composable
 fun PodcastScreen(homeResetKey: Int) {
     val (colorPalette, typography) = LocalAppearance.current
@@ -334,13 +363,14 @@ fun PodcastScreen(homeResetKey: Int) {
 
 private fun httpGet(url: String): String {
     val request = Request.Builder().url(url).header("User-Agent", "BlinkPlayPodcast/1.0").build()
-    return OkHttpClient().newCall(request).execute().use { response ->
+    return podcastHttpClient.newCall(request).execute().use { response ->
         if (!response.isSuccessful) error("HTTP ${response.code}")
         response.body?.string() ?: error("Empty response")
     }
 }
 
 private fun fetchTopPodcasts(country: String): List<PodcastSearchResult> {
+    PodcastMemoryCache.popular(country)?.let { return it }
     val chart = JSONObject(httpGet("https://itunes.apple.com/$country/rss/toppodcasts/limit=200/json"))
     val items = chart.optJSONObject("feed")?.optJSONArray("entry") ?: return emptyList()
     val ids = (0 until items.length()).mapNotNull { index ->
@@ -349,7 +379,7 @@ private fun fetchTopPodcasts(country: String): List<PodcastSearchResult> {
     if (ids.isEmpty()) return emptyList()
     val lookup = JSONObject(httpGet("https://itunes.apple.com/lookup?id=${ids.joinToString(",")}&entity=podcast"))
     val array = lookup.optJSONArray("results") ?: return emptyList()
-    return (0 until array.length()).mapNotNull { index ->
+    val loaded = (0 until array.length()).mapNotNull { index ->
         val item = array.optJSONObject(index) ?: return@mapNotNull null
         val feed = item.optString("feedUrl")
         if (feed.isBlank()) return@mapNotNull null
@@ -361,6 +391,8 @@ private fun fetchTopPodcasts(country: String): List<PodcastSearchResult> {
             episodeCount = item.optInt("trackCount", 0).coerceAtLeast(0)
         )
     }
+    PodcastMemoryCache.savePopular(country, loaded)
+    return loaded
 }
 
 private fun searchPodcasts(term: String): List<PodcastSearchResult> {
@@ -396,6 +428,7 @@ private fun cleanPodcastHtml(raw: String): String {
 }
 
 private fun fetchPodcastEpisodes(feedUrl: String, expectedTitle: String): List<PodcastEpisode> {
+    PodcastMemoryCache.episodes(feedUrl)?.let { return it }
     val bytes = httpGet(feedUrl).toByteArray()
     val parser = Xml.newPullParser()
     parser.setInput(bytes.inputStream(), null)
@@ -441,5 +474,6 @@ private fun fetchPodcastEpisodes(feedUrl: String, expectedTitle: String): List<P
     if (channelTitle.isNotBlank() && !channelTitle.contains(expectedTitle, true) && !expectedTitle.contains(channelTitle, true)) {
         error("हा RSS Feed '$channelTitle' साठी आहे; निवडलेल्या '$expectedTitle' Podcast शी जुळत नाही. चुकीचा Feed टाळला.")
     }
+    PodcastMemoryCache.saveEpisodes(feedUrl, found)
     return found
 }
