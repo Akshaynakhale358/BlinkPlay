@@ -96,7 +96,7 @@ fun HomeArtistList(
         client = Context.DefaultWeb.client.copy(hl = "hi", gl = "IN")
     )
 
-    var artists by remember(selectedCategory, refreshToken) { mutableStateOf<List<Innertube.ArtistItem>>(emptyList()) }
+    var artists by remember(selectedCategory) { mutableStateOf<List<Innertube.ArtistItem>>(emptyList()) }
     var continuation by remember(selectedCategory, refreshToken) { mutableStateOf<String?>(null) }
     var queryIndex by remember(selectedCategory, refreshToken) { mutableStateOf(0) }
     var loading by remember(selectedCategory, refreshToken) { mutableStateOf(false) }
