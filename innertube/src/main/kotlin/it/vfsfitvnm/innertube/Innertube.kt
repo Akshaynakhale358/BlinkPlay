@@ -237,6 +237,8 @@ object Innertube {
         val playlists: List<PlaylistItem>? = null,
         val featuredOn: List<PlaylistItem>? = null,
         val singlesEndpoint: NavigationEndpoint.Endpoint.Browse?,
+        /** Continuation token for the artist's initial Top songs shelf. */
+        val songsContinuation: String? = null,
     )
 
     data class PlaylistOrAlbumPage(
