@@ -230,13 +230,27 @@ fun ArtistScreen(browseId: String) {
                                             ?.songsEndpoint
                                             ?.takeIf { it.browseId != null }
                                             ?.let { endpoint ->
+                                                val fallbackPage = Innertube.ItemsPage(
+                                                    items = artistPage?.songs,
+                                                    continuation = null
+                                                )
                                                 Innertube.itemsPage(
                                                     body = BrowseBody(
                                                         browseId = endpoint.browseId!!,
                                                         params = endpoint.params,
                                                     ),
                                                     fromMusicResponsiveListItemRenderer = Innertube.SongItem::from,
-                                                )
+                                                )?.fold(
+                                                    onSuccess = { page ->
+                                                        Result.success(
+                                                            page?.takeIf { !it.items.isNullOrEmpty() }
+                                                                ?: fallbackPage
+                                                        )
+                                                    },
+                                                    onFailure = {
+                                                        Result.success(fallbackPage)
+                                                    }
+                                                ) ?: Result.success(fallbackPage)
                                             }
                                         ?: Result.success(
                                             Innertube.ItemsPage(
@@ -246,6 +260,7 @@ fun ArtistScreen(browseId: String) {
                                         )
                                     })
                                 },
+                                refreshOnEnter = true,
                                 itemContent = { song ->
                                     SongItem(
                                         song = song,
