@@ -481,6 +481,7 @@ class MainActivity : ComponentActivity(), PersistMapOwner {
         }
     }
 
+    @Deprecated("Required for retaining the activity's custom non-configuration state")
     override fun onRetainCustomNonConfigurationInstance() = persistMap
 
     override fun onStop() {
