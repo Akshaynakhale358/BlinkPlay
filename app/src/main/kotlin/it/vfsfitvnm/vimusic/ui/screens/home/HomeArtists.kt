@@ -107,50 +107,60 @@ fun HomeArtistList(
             .collect { lastVisible ->
                 if (loading || finished || lastVisible < artists.size - 4) return@collect
                 loading = true
-                withContext(Dispatchers.IO) {
-                    var attempts = 0
-                    while (attempts < 20 && !finished) {
-                        val query = queries.getOrNull(queryIndex)
-                        if (query == null) {
-                            finished = true
-                            break
-                        }
-                        val token = continuation
-                        val result = if (token == null) {
-                            Innertube.searchPage(
-                                body = SearchBody(context = indiaContext, query = "$refreshSearchPhrase $query", params = Innertube.SearchFilter.Artist.value),
-                                fromMusicShelfRendererContent = Innertube.ArtistItem::from
-                            )
-                        } else {
-                            Innertube.searchPage(
-                                body = ContinuationBody(context = indiaContext, continuation = token),
-                                fromMusicShelfRendererContent = Innertube.ArtistItem::from
-                            )
-                        }
-                        val page = result?.getOrNull()
-                        val incoming = page?.items.orEmpty()
-                        val known = artists.mapTo(mutableSetOf()) { it.key }
-                        val newItems = incoming.filter { known.add(it.key) && it.key !in previouslyShownArtistKeys }
-                        previouslyShownArtistKeys = previouslyShownArtistKeys + newItems.map { it.key }
-                        if (newItems.isNotEmpty()) {
-                            artists = artists + newItems
-                        }
+                try {
+                    withContext(Dispatchers.IO) {
+                        var attempts = 0
+                        while (attempts < 20 && !finished) {
+                            val query = queries.getOrNull(queryIndex)
+                            if (query == null) {
+                                finished = true
+                                break
+                            }
+                            val token = continuation
+                            val result = if (token == null) {
+                                Innertube.searchPage(
+                                    body = SearchBody(context = indiaContext, query = "$refreshSearchPhrase $query", params = Innertube.SearchFilter.Artist.value),
+                                    fromMusicShelfRendererContent = Innertube.ArtistItem::from
+                                )
+                            } else {
+                                Innertube.searchPage(
+                                    body = ContinuationBody(context = indiaContext, continuation = token),
+                                    fromMusicShelfRendererContent = Innertube.ArtistItem::from
+                                )
+                            }
+                            val page = result?.getOrNull()
+                            val incoming = page?.items.orEmpty()
+                            val known = artists.mapTo(mutableSetOf()) { it.key }
+                            val newItems = incoming.filter { known.add(it.key) && it.key !in previouslyShownArtistKeys }
+                            previouslyShownArtistKeys = previouslyShownArtistKeys + newItems.map { it.key }
+                            if (newItems.isNotEmpty()) {
+                                artists = artists + newItems
+                            }
 
-                        val nextContinuation = page?.continuation
-                        if (page == null || nextContinuation == null || nextContinuation == token) {
-                            // A failed, exhausted, or repeated page must not strand this category.
-                            queryIndex += 1
-                            continuation = null
-                        } else {
-                            continuation = nextContinuation
+                            val nextContinuation = page?.continuation
+                            if (page == null || nextContinuation == null || nextContinuation == token) {
+                                // A failed, exhausted, or repeated page must not strand this category.
+                                queryIndex += 1
+                                continuation = null
+                            } else {
+                                continuation = nextContinuation
+                            }
+                            if (page == null && queryIndex >= queries.size) finished = true
+                            attempts += 1
+                            if (newItems.isNotEmpty()) break
                         }
-                        if (page == null && queryIndex >= queries.size) finished = true
-                        attempts += 1
-                        if (newItems.isNotEmpty()) break
+                        if (queryIndex >= queries.size && continuation == null) finished = true
                     }
-                    if (queryIndex >= queries.size && continuation == null) finished = true
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    // Keep already loaded artists visible and allow a fresh category retry.
+                    queryIndex = (queryIndex + 1).coerceAtMost(queries.size)
+                    continuation = null
+                    if (queryIndex >= queries.size) finished = true
+                } finally {
+                    loading = false
                 }
-                loading = false
             }
     }
 
