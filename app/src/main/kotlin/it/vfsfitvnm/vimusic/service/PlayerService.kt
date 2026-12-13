@@ -341,7 +341,7 @@ class PlayerService : InvincibleService(), Player.Listener, PlaybackStatsListene
 
         mediaSession.isActive = false
         mediaSession.release()
-        cache.release()
+        runBlocking(Dispatchers.IO) { cache.release() }
 
         loudnessEnhancer?.release()
         bassBoost?.release()
