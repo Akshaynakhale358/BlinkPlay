@@ -23,7 +23,7 @@ android {
         // two apps cannot share it.
         applicationId = "net.m4j.BlinkPlayPodcast"
         minSdk = 23
-        targetSdk = 36
+        targetSdk = 37
         versionCode = 23
         versionName = "0.6.2"
     }
