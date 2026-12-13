@@ -99,7 +99,7 @@ fun CacheSettings() {
 
         SwitchSettingEntry(
             title = "Auto clear cache",
-            text = "Automatically clear temporary cache every 30 minutes when music is stopped",
+            text = "Clear temporary files every 30 minutes when music is stopped. Keep song and image caches for faster loading.",
             isChecked = autoClearCacheEnabled,
             onCheckedChange = { autoClearCacheEnabled = it }
         )
