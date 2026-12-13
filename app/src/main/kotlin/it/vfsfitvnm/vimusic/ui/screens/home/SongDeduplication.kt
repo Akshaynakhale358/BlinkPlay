@@ -28,6 +28,7 @@ internal fun songDuplicateIdentity(song: Innertube.SongItem): String {
     return if (title.isBlank()) "video:" + song.key else title + "|" + artist
 }
 
+@PublishedApi
 internal fun List<Innertube.SongItem>.distinctSongsByIdentity(): List<Innertube.SongItem> {
     val seen = HashSet<String>()
     return filter { seen.add(songDuplicateIdentity(it)) }
