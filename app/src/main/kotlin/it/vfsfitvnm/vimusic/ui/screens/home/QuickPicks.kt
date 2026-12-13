@@ -188,7 +188,7 @@ fun QuickPicks(
             withContext(Dispatchers.IO) {
                 for (batch in 0 until 3) {
                     val next = runCatching { fetchLongListenSongs(batch + refreshToken * 2) }.getOrDefault(emptyList())
-                    loadedLongListen = (loadedLongListen + next).distinctBy(Innertube.SongItem::key)
+                    loadedLongListen = (loadedLongListen + next).distinctSongsByIdentity()
                     if (loadedLongListen.size >= 5) break
                 }
             }
@@ -211,7 +211,7 @@ fun QuickPicks(
                 val firstPaint = withContext(Dispatchers.IO) {
                     fetchPersonalizedSongsForYouFirstPaint(refreshToken)
                 }
-                songsForYou = filterRegularSongDuration(firstPaint).distinctBy(Innertube.SongItem::key)
+                songsForYou = filterRegularSongDuration(firstPaint).distinctSongsByIdentity()
                 isLoadingSongsForYou = false
 
                 // Continue with the complete history/related/search pipeline after
@@ -219,13 +219,13 @@ fun QuickPicks(
                 val recommendations = withContext(Dispatchers.IO) {
                     fetchPersonalizedSongsForYou(refreshToken)
                 }
-                var finalRecommendations = filterRegularSongDuration(recommendations).distinctBy(Innertube.SongItem::key)
+                var finalRecommendations = filterRegularSongDuration(recommendations).distinctSongsByIdentity()
                 if (finalRecommendations.size < 5) {
                     val fallback = fetchSearchAndRelatedBundle(
                         listOf("popular Hindi hit songs India", "popular Marathi hit songs", "popular Indian pop songs")
                     )
                     finalRecommendations = filterRegularSongDuration(
-                        (finalRecommendations + fallback).distinctBy(Innertube.SongItem::key)
+                        (finalRecommendations + fallback).distinctSongsByIdentity()
                     )
                 }
                 songsForYou = finalRecommendations
@@ -851,7 +851,7 @@ private fun QuickPicksSimpleSongRail(
             horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
-            lazyRowItems(items = songs.distinctBy(Innertube.SongItem::key), key = Innertube.SongItem::key) { song ->
+            lazyRowItems(items = songs.distinctSongsByIdentity(), key = Innertube.SongItem::key) { song ->
                 SongItem(
                     song = song,
                     thumbnailSizePx = thumbnailSizePx,
@@ -920,7 +920,7 @@ private fun QuickPicksSongShelf(
     onSongLongClick: (Innertube.SongItem) -> Unit
 ) {
     val (_, typography) = LocalAppearance.current
-    val filteredSongs = if (regularDurationOnly) filterRegularSongDuration(songs) else songs.distinctBy(Innertube.SongItem::key)
+    val filteredSongs = if (regularDurationOnly) filterRegularSongDuration(songs) else songs.distinctSongsByIdentity()
     val displaySongs = previewLimit?.let(filteredSongs::take) ?: filteredSongs
     val shelfGridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
     LaunchedEffect(shelfGridState, displaySongs.size) {
@@ -987,7 +987,7 @@ private fun QuickPicksSongShelf(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
         ) {
-            displaySongs.distinctBy(Innertube.SongItem::key).forEach { song ->
+            displaySongs.distinctSongsByIdentity().forEach { song ->
                 SongItem(
                     song = song,
                     thumbnailSizePx = thumbnailSizePx,
@@ -1008,7 +1008,7 @@ private fun QuickPicksSongShelf(
             horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxWidth().height((thumbnailSizeDp + Dimensions.itemsVerticalPadding * 2) * 5)
         ) {
-            items(items = displaySongs.distinctBy(Innertube.SongItem::key).take(if (verticalList) Int.MAX_VALUE else 15), key = Innertube.SongItem::key) { song ->
+            items(items = displaySongs.distinctSongsByIdentity().take(if (verticalList) Int.MAX_VALUE else 15), key = Innertube.SongItem::key) { song ->
                 SongItem(
                     song = song,
                     thumbnailSizePx = thumbnailSizePx,
@@ -1216,7 +1216,7 @@ private fun QuickPicksDiscoveryShelf(
 private fun filterRegularSongDuration(
     songs: List<Innertube.SongItem>
 ): List<Innertube.SongItem> = songs
-    .distinctBy(Innertube.SongItem::key)
+    .distinctSongsByIdentity()
     .filter { duration ->
         val seconds = duration.durationText.toDurationSeconds()
         seconds in 1 until (10 * 60)
@@ -1235,7 +1235,7 @@ private suspend fun fetchTopTenSongs(): List<Innertube.SongItem> {
     val chartQuery =
         "chart_params_type=WEEK&perspective=CHART&flags=viral_video_chart&selected_chart=TRACKS&chart_params_id=weekly:0:0:IN"
     val chartSongs = Innertube.indiaChartSongs(chartQuery, "trackTypes", 0, "trackViews")
-        .distinctBy(Innertube.SongItem::key)
+        .distinctSongsByIdentity()
         .sortedByDescending { it.durationText.toDurationSeconds() }
 
     // Rotate ten long tracks each day in India time; the source remains the India Top Songs chart.
@@ -1273,7 +1273,7 @@ private suspend fun fetchIndiaDirectSongShelvesProgressive(
     ) {
         val chartSongs = chart()
         val searchSongs = fetchSearchOnlyBundle(queries)
-        val firstPage = (chartSongs + searchSongs).distinctBy(Innertube.SongItem::key)
+        val firstPage = (chartSongs + searchSongs).distinctSongsByIdentity()
         val firstFiltered = filterDiscoverySongs(category, firstPage)
         onShelfLoaded(
             key,
@@ -1289,10 +1289,10 @@ private suspend fun fetchIndiaDirectSongShelvesProgressive(
                 }.getOrDefault(emptyList())
             }
         }.awaitAll().flatten()
-        val complete = (firstPage + related).distinctBy(Innertube.SongItem::key)
+        val complete = (firstPage + related).distinctSongsByIdentity()
         val ensured = fetchCategorySongsWithMinimum(category, queries, minimum = 5)
         val filtered = filterRegularSongDuration(
-            filterDiscoverySongs(category, (complete + ensured).distinctBy(Innertube.SongItem::key))
+            filterDiscoverySongs(category, (complete + ensured).distinctSongsByIdentity())
         )
         onShelfLoaded(
             key,
@@ -1366,7 +1366,7 @@ private suspend fun fetchLongListenSongs(batchIndex: Int = 0): List<Innertube.So
                 )?.getOrNull()?.items.orEmpty()
             }.getOrDefault(emptyList())
         }
-    }.awaitAll().flatten().distinctBy(Innertube.SongItem::key)
+    }.awaitAll().flatten().distinctSongsByIdentity()
 
     val longVideos = videoResults.filter { it.durationText.toDurationSeconds() > 15 * 60 }
     val relevant = filterDiscoverySongs(
@@ -1402,9 +1402,9 @@ private fun makeQuickPicksSongsUnique(
     discoveryOrder: List<String>,
     calmOrder: List<String>
 ): QuickPicksUniqueSongs {
-    val claimedSongKeys = mutableSetOf<String>()
+    val claimedSongIdentities = mutableSetOf<String>()
     fun takeUnclaimed(songs: List<Innertube.SongItem>): List<Innertube.SongItem> =
-        songs.distinctBy(Innertube.SongItem::key).filter { claimedSongKeys.add(it.key) }
+        songs.distinctSongsByIdentity().filter { claimedSongIdentities.add(songDuplicateIdentity(it)) }
 
     val uniqueForYou = takeUnclaimed(forYou)
     val uniqueTrending = takeUnclaimed(trending)
@@ -1472,7 +1472,7 @@ private suspend fun fetchMoreQuickPicksShelf(
         val expansion = fetchSearchAndRelatedBundle(
             (0 until 3).map { expansionQueries[(expansionStart + it) % expansionQueries.size] }
         )
-        return personalizeAndDiversify((related + searched + expansion).distinctBy(Innertube.SongItem::key))
+        return personalizeAndDiversify((related + searched + expansion).distinctSongsByIdentity())
     }
     val queries = when (shelfKey) {
         "trending" -> listOf(
@@ -1545,7 +1545,7 @@ private suspend fun fetchCategorySongsWithMinimum(
             if (valid.size >= minimum) break
         }
     }
-    valid.distinctBy(Innertube.SongItem::key)
+    valid.distinctSongsByIdentity()
 }
 
 private suspend fun fetchQuickPickDiscoveryCategory(
@@ -1562,7 +1562,7 @@ private suspend fun fetchQuickPickDiscoveryCategory(
                     listOf("popular Indian hit songs", "popular Hindi Marathi songs", "popular Indian pop music")
                 )
                 personal = filterRegularSongDuration(
-                    filterDiscoverySongs(category, (personal + fallback).distinctBy(Innertube.SongItem::key))
+                    filterDiscoverySongs(category, (personal + fallback).distinctSongsByIdentity())
                 )
             }
             personal
@@ -1592,7 +1592,7 @@ private suspend fun fetchQuickPickDiscoveryCategories(
                     val fallback = fetchSearchAndRelatedBundle(
                         listOf("popular Indian hit songs", "popular Hindi Marathi songs", "popular Indian pop music")
                     )
-                    personal = filterRegularSongDuration((personal + fallback).distinctBy(Innertube.SongItem::key))
+                    personal = filterRegularSongDuration((personal + fallback).distinctSongsByIdentity())
                 }
                 personal
             } else {
@@ -1617,7 +1617,7 @@ private suspend fun fetchQuickPickDiscoveryCategories(
 private suspend fun fetchPersonalizedMixCategory(query: String): List<Innertube.SongItem> {
     val categoryCandidates = fetchSearchAndRelatedBundle(listOf(query))
     val historyCandidates = fetchPersonalizedSongsForYou()
-    return personalizeAndDiversify((categoryCandidates + historyCandidates).distinctBy(Innertube.SongItem::key))
+    return personalizeAndDiversify((categoryCandidates + historyCandidates).distinctSongsByIdentity())
 }
 
 /**
@@ -1688,7 +1688,7 @@ private fun filterDiscoverySongs(
     fun containsScript(value: String, first: Int, last: Int): Boolean =
         value.any { it.code in first..last }
 
-    val filtered = candidates.distinctBy(Innertube.SongItem::key).filter { song ->
+    val filtered = candidates.distinctSongsByIdentity().filter { song ->
         val title = song.info?.name.orEmpty().lowercase()
         val metadata = (title + " " +
             song.authors.orEmpty().joinToString(" ") { it.name.orEmpty() }).lowercase()
@@ -1809,7 +1809,7 @@ private suspend fun fetchDiscoveryCategoryMore(
         }
     }.awaitAll().flatten()
 
-    val candidates = (searchSeeds + related).distinctBy(Innertube.SongItem::key)
+    val candidates = (searchSeeds + related).distinctSongsByIdentity()
     val relevant = filterDiscoverySongs(category, candidates)
     val prioritized = prioritizeHindiSongs(relevant, category.key)
     personalizeAndDiversify(prioritized)
@@ -1823,14 +1823,14 @@ private val strictLanguageCategoryKeys = setOf(
 private suspend fun fetchSearchOnlyBundle(queries: List<String>): List<Innertube.SongItem> = coroutineScope {
     queries.map { query ->
         async { fetchSongsByCategoryWithFallback(query) }
-    }.awaitAll().flatten().distinctBy(Innertube.SongItem::key)
+    }.awaitAll().flatten().distinctSongsByIdentity()
 }
 
 private suspend fun fetchSearchAndRelatedBundle(queries: List<String>): List<Innertube.SongItem> = coroutineScope {
     // Retry empty shelves with a simpler query using the same Song Search root.
     val searchResults = queries.map { query ->
         async { fetchSongsByCategoryWithFallback(query) }
-    }.awaitAll().flatten().distinctBy(Innertube.SongItem::key)
+    }.awaitAll().flatten().distinctSongsByIdentity()
 
     val relatedResults = searchResults.take(10).map { seed ->
         async {
@@ -1842,7 +1842,7 @@ private suspend fun fetchSearchAndRelatedBundle(queries: List<String>): List<Inn
         }
     }.awaitAll().flatten()
 
-    (searchResults + relatedResults).distinctBy(Innertube.SongItem::key)
+    (searchResults + relatedResults).distinctSongsByIdentity()
 }
 
 /** Hindi-first ordering for mixed shelves; language-specific shelves keep their own language. */
@@ -1864,9 +1864,9 @@ private suspend fun personalizeAndDiversify(
     val personalized = runCatching {
         personalizeSongLists(listOf(candidates)).firstOrNull().orEmpty()
     }.getOrDefault(candidates)
-    val rank = personalized.distinctBy(Innertube.SongItem::key)
+    val rank = personalized.distinctSongsByIdentity()
         .mapIndexed { index, song -> song.key to index }.toMap()
-    val ranked = candidates.distinctBy(Innertube.SongItem::key)
+    val ranked = candidates.distinctSongsByIdentity()
         .sortedBy { rank[it.key] ?: Int.MAX_VALUE }
 
     val selected = mutableListOf<Innertube.SongItem>()
@@ -1925,9 +1925,9 @@ private suspend fun fetchSongsByCategoryWithFallback(query: String): List<Innert
         // The primary Song search already checks the Video tab when its result is
         // sparse. Avoid a second, near-duplicate network search when enough songs
         // have already arrived; retry only genuinely sparse results.
-        if (collected.distinctBy(Innertube.SongItem::key).size >= 5) break
+        if (collected.distinctSongsByIdentity().size >= 5) break
     }
-    return collected.distinctBy(Innertube.SongItem::key)
+    return collected.distinctSongsByIdentity()
 }
 
 private suspend fun fetchSongsByCategory(query: String): List<Innertube.SongItem> = coroutineScope {
@@ -1979,7 +1979,7 @@ private suspend fun fetchSongsByCategory(query: String): List<Innertube.SongItem
     } else emptyList()
 
     (songResults + videoResults)
-        .distinctBy(Innertube.SongItem::key)
+        .distinctSongsByIdentity()
 }
 
 /**
@@ -2011,7 +2011,7 @@ private suspend fun fetchPersonalizedSongsForYouFirstPaint(
     }
     val candidates = fetchSearchOnlyBundle(queries)
         .filter { it.key !in listenedIds }
-        .distinctBy(Innertube.SongItem::key)
+        .distinctSongsByIdentity()
     personalizeAndDiversify(candidates)
 }
 
@@ -2035,7 +2035,7 @@ private suspend fun fetchPersonalizedSongsForYou(refreshCycle: Int = 0): List<In
                 listOf("popular Hindi songs India", "popular Marathi songs India", "latest Hindi hit songs India", "popular Indian indie songs", "viral Bollywood songs India", "new Marathi hit songs"),
                 refreshCycle, 1
             )
-        ).distinctBy(Innertube.SongItem::key)
+        ).distinctSongsByIdentity()
     }
 
     val relatedFeeds = seeds.map { seed ->
@@ -2049,7 +2049,7 @@ private suspend fun fetchPersonalizedSongsForYou(refreshCycle: Int = 0): List<In
 
     val related = relatedFeeds.flatten()
         .filter { it.key !in listenedIds }
-        .distinctBy(Innertube.SongItem::key)
+        .distinctSongsByIdentity()
 
     // When related feeds are sparse, search from the actual listened-to songs, not generic hits.
     val candidates = if (related.size >= 15) related else {
@@ -2062,7 +2062,7 @@ private suspend fun fetchPersonalizedSongsForYou(refreshCycle: Int = 0): List<In
             }
         }.awaitAll().flatten()
         val personalizedCandidates = (related + seedSearches).filter { it.key !in listenedIds }
-            .distinctBy(Innertube.SongItem::key)
+            .distinctSongsByIdentity()
         if (personalizedCandidates.size >= 15) personalizedCandidates else {
             val broadFallback = fetchSearchAndRelatedBundle(
                 cycleCategoryQueries(
@@ -2070,7 +2070,7 @@ private suspend fun fetchPersonalizedSongsForYou(refreshCycle: Int = 0): List<In
                     refreshCycle, 3
                 )
             ).filter { it.key !in listenedIds }
-            (personalizedCandidates + broadFallback).distinctBy(Innertube.SongItem::key)
+            (personalizedCandidates + broadFallback).distinctSongsByIdentity()
         }
     }
 
@@ -2083,7 +2083,7 @@ private suspend fun fetchPersonalizedSongsForYou(refreshCycle: Int = 0): List<In
     for (round in 0 until maximumArtistBucketSize) {
         artistBuckets.forEach { bucket -> bucket.getOrNull(round)?.let(diversified::add) }
     }
-    diversified.distinctBy(Innertube.SongItem::key)
+    diversified.distinctSongsByIdentity()
 }
 private val IndiaExploreContext = Context.DefaultWeb.copy(
     client = Context.DefaultWeb.client.copy(hl = "en", gl = "IN")
@@ -2117,11 +2117,11 @@ private suspend fun fetchIndiaDirectSongShelves(refreshCycle: Int): Triple<
 
     val trendingDeferred = async {
         val chart = Innertube.indiaChartSongs(chartQuery, "videos", 1, "videoViews")
-        (chart + fetchSearchAndRelatedBundle(trendingQueries)).distinctBy(Innertube.SongItem::key)
+        (chart + fetchSearchAndRelatedBundle(trendingQueries)).distinctSongsByIdentity()
     }
     val topDeferred = async {
         val chart = Innertube.indiaChartSongs(chartQuery, "trackTypes", 0, "trackViews")
-        (chart + fetchSearchAndRelatedBundle(topQueries)).distinctBy(Innertube.SongItem::key)
+        (chart + fetchSearchAndRelatedBundle(topQueries)).distinctSongsByIdentity()
     }
     val releasesDeferred = async { fetchSearchAndRelatedBundle(releaseQueries) }
 
