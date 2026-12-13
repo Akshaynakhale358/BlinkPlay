@@ -200,6 +200,7 @@ class PlayerService : InvincibleService(), Player.Listener, PlaybackStatsListene
 
     private var loudnessEnhancer: LoudnessEnhancer? = null
     private var bassBoost: BassBoost? = null
+    @Suppress("DEPRECATION") // Android exposes no non-deprecated replacement for the session Virtualizer effect.
     private var speakerVirtualizer: Virtualizer? = null
     private var audioEffectsSessionId: Int? = null
 
@@ -616,6 +617,7 @@ class PlayerService : InvincibleService(), Player.Listener, PlaybackStatsListene
      * compat one -- so they ride along as custom actions, which is also what lets each icon
      * reflect the current mode instead of being a static glyph.
      */
+    @Suppress("DEPRECATION") // Keep the existing surround effect on Android versions that still provide it.
     private fun applyAudioEnhancements() {
         val sessionId = player.audioSessionId
 
@@ -1240,11 +1242,10 @@ class PlayerService : InvincibleService(), Player.Listener, PlaybackStatsListene
     private fun createRendersFactory(): RenderersFactory {
         val audioSink = DefaultAudioSink.Builder(applicationContext)
             .setEnableFloatOutput(false)
-            .setEnableAudioTrackPlaybackParams(false)
             .setAudioProcessorChain(
                 DefaultAudioProcessorChain(
                     emptyArray(),
-                    SilenceSkippingAudioProcessor(2_000_000, 20_000, 256),
+                    SilenceSkippingAudioProcessor(2_000_000, 0.01f, 2_000_000, 0, 256),
                     SonicAudioProcessor()
                 )
             )
