@@ -59,7 +59,7 @@ fun Scaffold(
                     visibilityThreshold = IntOffset.VisibilityThreshold
                 )
 
-                slideIntoContainer(slideDirection, animationSpec) with
+                slideIntoContainer(slideDirection, animationSpec) togetherWith
                         slideOutOfContainer(slideDirection, animationSpec)
             },
             content = content
