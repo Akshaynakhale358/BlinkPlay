@@ -14,8 +14,10 @@ import kotlinx.coroutines.sync.withLock
  * query parameter is throttled until it has been run through the player script's transform. Both
  * are applied here; the proof-of-origin token is appended separately by the caller.
  */
-object Cipher {
-    private const val TAG = "Cipher"
+class Cipher {
+    companion object {
+        private const val TAG = "Cipher"
+    }
 
     private val lock = Mutex()
     private var info: PlayerJs.Info? = null

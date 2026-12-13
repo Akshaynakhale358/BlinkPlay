@@ -163,6 +163,8 @@ private const val BaseActions = PlaybackState.ACTION_PLAY or
 
 class PlayerService : InvincibleService(), Player.Listener, PlaybackStatsListener.Callback,
     SharedPreferences.OnSharedPreferenceChangeListener {
+    private val cipher = Cipher()
+
     private lateinit var mediaSession: MediaSession
     private lateinit var cache: SimpleCache
     private lateinit var player: ExoPlayer
@@ -328,7 +330,7 @@ class PlayerService : InvincibleService(), Player.Listener, PlaybackStatsListene
         // Stop warm-up, radio, timer, and metadata jobs before releasing player resources.
         coroutineScope.cancel()
         poTokenGenerator.close()
-        Cipher.release()
+        cipher.release()
 
         preferences.unregisterOnSharedPreferenceChangeListener(this)
 
@@ -1022,7 +1024,7 @@ class PlayerService : InvincibleService(), Player.Listener, PlaybackStatsListene
                 return@launch
             }
 
-            val cipherReady = runCatching { Cipher.ensureReady(this@PlayerService) }.getOrDefault(false)
+            val cipherReady = runCatching { cipher.ensureReady(this@PlayerService) }.getOrDefault(false)
 
             // Minting against a throwaway id is enough to pay for the BotGuard cold start; the
             // session-bound half of the result is what later calls reuse.
@@ -1074,7 +1076,7 @@ class PlayerService : InvincibleService(), Player.Listener, PlaybackStatsListene
                         // either UNPLAYABLE or capped at roughly a megabyte.
                         val session = runBlocking(Dispatchers.IO) { VisitorData.get() }
                         val cipherReady = runBlocking(Dispatchers.IO) {
-                            Cipher.ensureReady(this@PlayerService)
+                            cipher.ensureReady(this@PlayerService)
                         }
                         val poToken = session?.let { poTokenGenerator.getWebClientPoToken(videoId, it) }
 
@@ -1085,7 +1087,7 @@ class PlayerService : InvincibleService(), Player.Listener, PlaybackStatsListene
                         Log.i(
                             TAG,
                             "resolver: webClient=$useWebClient cipher=$cipherReady " +
-                                "sts=${Cipher.signatureTimestamp} poToken=${poToken != null}"
+                                "sts=${cipher.signatureTimestamp} poToken=${poToken != null}"
                         )
 
                         val playerContext =
@@ -1100,7 +1102,7 @@ class PlayerService : InvincibleService(), Player.Listener, PlaybackStatsListene
                                     serviceIntegrityDimensions = poToken?.playerRequestPoToken
                                         ?.takeIf { useWebClient }
                                         ?.let { PlayerBody.ServiceIntegrityDimensions(it) },
-                                    playbackContext = Cipher.signatureTimestamp
+                                    playbackContext = cipher.signatureTimestamp
                                         ?.takeIf { useWebClient }
                                         ?.let {
                                             PlayerBody.PlaybackContext(
@@ -1173,7 +1175,7 @@ class PlayerService : InvincibleService(), Player.Listener, PlaybackStatsListene
                                     // Decipher the signature and de-throttle `n`, then append the
                                     // video-bound token; the stream stays capped without it.
                                     val resolved = runBlocking(Dispatchers.IO) {
-                                        Cipher.resolve(format.url, format.signatureCipher)
+                                        cipher.resolve(format.url, format.signatureCipher)
                                     } ?: format.url
 
                                     resolved?.let { plain ->

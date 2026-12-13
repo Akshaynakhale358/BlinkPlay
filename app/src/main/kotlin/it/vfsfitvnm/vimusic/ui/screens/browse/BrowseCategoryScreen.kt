@@ -111,7 +111,7 @@ fun BrowseCategoryScreen(
             val browsePage = page!!
             MusicBrowseShelves(
                 sections = browsePage.sections,
-                sectionTextModifier = Modifier
+                modifier = Modifier
                     .padding(horizontal = 16.dp)
                     .padding(top = 24.dp, bottom = 8.dp),
                 onSongClick = { song ->

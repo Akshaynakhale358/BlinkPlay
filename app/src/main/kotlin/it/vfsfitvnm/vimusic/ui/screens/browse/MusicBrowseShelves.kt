@@ -25,7 +25,7 @@ import it.vfsfitvnm.vimusic.utils.semiBold
 @Composable
 fun MusicBrowseShelves(
     sections: List<MusicBrowseSection>,
-    sectionTextModifier: Modifier,
+    modifier: Modifier,
     onSongClick: (Innertube.SongItem) -> Unit,
     onSongLongClick: (Innertube.SongItem) -> Unit,
     onAlbumClick: (String) -> Unit,
@@ -44,7 +44,7 @@ fun MusicBrowseShelves(
             BasicText(
                 text = section.title,
                 style = typography.s.semiBold,
-                modifier = sectionTextModifier.clickable {
+                modifier = modifier.clickable {
                     section.browseId?.let { onCategoryClick(it, section.params) }
                 }
             )
