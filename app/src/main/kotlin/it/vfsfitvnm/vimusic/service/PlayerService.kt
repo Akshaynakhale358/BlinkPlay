@@ -846,7 +846,27 @@ class PlayerService : InvincibleService(), Player.Listener, PlaybackStatsListene
                 return
             }
 
-            if (player.shouldBePlaying && !isNotificationStarted) {
+            if (player.playbackState == Player.STATE_IDLE) {
+                // ExoPlayer.stop() keeps the current MediaItem, so notification() alone
+                // cannot tell that playback has explicitly stopped. Remove the foreground
+                // notification instead of detaching it and immediately reposting stale media.
+                isNotificationStarted = false
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                } else {
+                    @Suppress("DEPRECATION")
+                    stopForeground(true)
+                }
+                notificationManager?.cancel(NotificationId)
+                makeInvincible(true)
+                sendCloseEqualizerIntent()
+                mediaSession.setPlaybackState(
+                    PlaybackState.Builder()
+                        .setActions(BaseActions)
+                        .setState(PlaybackState.STATE_STOPPED, 0L, 0f)
+                        .build()
+                )
+            } else if (player.shouldBePlaying && !isNotificationStarted) {
                 isNotificationStarted = true
                 startForegroundService(this@PlayerService, intent<PlayerService>())
                 startForeground(NotificationId, notification)
