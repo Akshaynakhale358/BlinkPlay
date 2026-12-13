@@ -113,6 +113,9 @@ fun HomeAlbums(
     )
     var refreshKey by remember { mutableStateOf(0) }
     var shelfAlbums by remember { mutableStateOf<Map<String, List<Innertube.AlbumItem>>>(emptyMap()) }
+    var previouslyShownAlbumIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    val refreshSearchPhrases = listOf("latest newly released", "new albums released this month", "recent popular new")
+    val refreshSearchPhrase = refreshSearchPhrases[refreshKey.mod(refreshSearchPhrases.size)]
     var loading by remember { mutableStateOf(true) }
     var selectedShelf by remember { mutableStateOf<AlbumShelf?>(null) }
     LaunchedEffect(homeResetKey) {
@@ -146,7 +149,7 @@ fun HomeAlbums(
                             Innertube.searchPage(
                                 body = SearchBody(
                                     context = context,
-                                    query = "${languageQueries.first()} ${shelf.query}",
+                                    query = "${languageQueries.first()} $refreshSearchPhrase ${shelf.query}",
                                     params = Innertube.SearchFilter.Album.value
                                 ),
                                 fromMusicShelfRendererContent = Innertube.AlbumItem::from
@@ -157,7 +160,11 @@ fun HomeAlbums(
                 }.awaitAll().toMap()
             }
         }
-        shelfAlbums = removeDuplicateAlbumsAcrossShelves(shelves, firstPaint)
+        val freshFirstPaint = firstPaint.mapValues { (_, albums) ->
+            albums.filterNot { (it.info?.endpoint?.browseId ?: it.key) in previouslyShownAlbumIds }
+        }
+        previouslyShownAlbumIds = previouslyShownAlbumIds + freshFirstPaint.values.flatten().map { it.info?.endpoint?.browseId ?: it.key }
+        shelfAlbums = removeDuplicateAlbumsAcrossShelves(shelves, freshFirstPaint)
         loading = false
 
         // Keep the first four Hindi shelves responsive. Regional/English enrichment
@@ -175,14 +182,15 @@ fun HomeAlbums(
                         Innertube.searchPage(
                             body = SearchBody(
                                 context = context,
-                                query = "$languageQuery ${shelf.query}",
+                                query = "$languageQuery $refreshSearchPhrase ${shelf.query}",
                                 params = Innertube.SearchFilter.Album.value
                             ),
                             fromMusicShelfRendererContent = Innertube.AlbumItem::from
                         )?.getOrNull()?.items.orEmpty()
                     }.getOrDefault(emptyList())
                 }
-                additional += next
+                additional += next.filterNot { (it.info?.endpoint?.browseId ?: it.key) in previouslyShownAlbumIds }
+                previouslyShownAlbumIds = previouslyShownAlbumIds + additional.map { it.info?.endpoint?.browseId ?: it.key }
                 val combined = (initial + additional)
                     .distinctBy { it.info?.endpoint?.browseId ?: it.key }
                     .take(15)
