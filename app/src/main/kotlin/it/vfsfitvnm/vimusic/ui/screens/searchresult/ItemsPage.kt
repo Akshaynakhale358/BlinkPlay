@@ -69,9 +69,10 @@ inline fun <T : Innertube.Item> ItemsPage(
     var hasLoadError by remember { mutableStateOf(false) }
     var retryKey by remember { mutableStateOf(0) }
 
-    LaunchedEffect(lazyListState, updatedItemsPageProvider) {
+    // The provider can become available after the artist page finishes loading.
+    // Key on its availability so the initial null provider does not leave this page idle.
+    LaunchedEffect(lazyListState, itemsPageProvider != null) {
         if (refreshOnEnter) itemsPage = null
-        val currentItemsPageProvider = updatedItemsPageProvider ?: return@LaunchedEffect
 
         snapshotFlow {
             Triple(
@@ -83,6 +84,9 @@ inline fun <T : Innertube.Item> ItemsPage(
             .collect { (loadState, _) ->
                 val (shouldLoadMore, _, _) = loadState
                 if (!shouldLoadMore || hasLoadError) return@collect
+
+                val currentItemsPageProvider = updatedItemsPageProvider
+                    ?: return@collect
 
                 val result: Result<Innertube.ItemsPage<T>?>? = try {
                     withContext(Dispatchers.IO) {
