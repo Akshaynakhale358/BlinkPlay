@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lint>
+    <!-- These versions are deliberately pinned to keep minSdk 23 / Android 6 support.
+         Newer Compose BOM, Palette and WorkManager releases currently require API 24+,
+         while the Kotlin 2.5.0 plugin marker is not resolvable in this build. -->
+    <issue id="GradleDependency">
+        <ignore path="gradle/libs.versions.toml" />
+    </issue>
+    <issue id="NewerVersionAvailable">
+        <ignore path="gradle/libs.versions.toml" />
+    </issue>
+
+    <!-- Upstream lifecycle-runtime lint.jar references an obsolete Kotlin PSI API.
+         This is a dependency-tooling warning, not an app source warning. Re-enable
+         after the upstream lint check is compatible with the project's Kotlin toolchain. -->
+    <issue id="ObsoleteLintCustomCheck" severity="ignore" />
+</lint>
