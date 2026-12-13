@@ -81,6 +81,7 @@ fun HomeArtistList(
     LaunchedEffect(homeResetKey) {
         if (homeResetKey > 0) {
             selectedCategory = "All"
+            refreshToken++
             gridState.scrollToItem(0)
         }
     }
