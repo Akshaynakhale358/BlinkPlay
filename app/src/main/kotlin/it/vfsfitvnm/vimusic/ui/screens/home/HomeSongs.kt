@@ -140,7 +140,7 @@ private fun filterHomeSongCategory(
         "Party" -> listOf("sleep music", "lullaby", "meditation", "sad songs", "heartbreak")
         else -> emptyList()
     }
-    return songs.distinctBy(Innertube.SongItem::key).filter { song ->
+    return songs.distinctSongsByIdentity().filter { song ->
         val metadata = (song.info?.name.orEmpty() + " " +
             song.authors.orEmpty().joinToString(" ") { it.name.orEmpty() }).lowercase()
         val validDuration = song.durationText.toHomeDurationSeconds() > 0
@@ -349,9 +349,9 @@ private fun HomeSongCategoryCard(
                 }.getOrNull()
             }
             collected += result?.getOrNull()?.items.orEmpty()
-            if (collected.distinctBy(Innertube.SongItem::key).size >= 3) break
+            if (collected.distinctSongsByIdentity().size >= 3) break
         }
-        songs = collected.distinctBy(Innertube.SongItem::key).take(20)
+        songs = collected.distinctSongsByIdentity().take(20)
         failed = songs.isNullOrEmpty()
     }
 
