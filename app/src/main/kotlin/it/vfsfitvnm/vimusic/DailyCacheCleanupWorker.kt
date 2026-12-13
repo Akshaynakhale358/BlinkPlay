@@ -9,8 +9,10 @@ import it.vfsfitvnm.vimusic.utils.autoClearCacheEnabledKey
 import it.vfsfitvnm.vimusic.utils.preferences
 
 /**
- * Clears temporary app cache once a day while music playback is stopped.
- * User data, downloads, playlists, preferences and the database are not touched.
+ * Clears transient cache files every 30 minutes while music playback is stopped.
+ * Managed Coil image and ExoPlayer audio caches are preserved and use their own
+ * configured size limits. User data, downloads, playlists, preferences and the
+ * database are not touched.
  */
 class DailyCacheCleanupWorker(
     context: Context,
@@ -30,11 +32,16 @@ class DailyCacheCleanupWorker(
             .getRunningServices(Int.MAX_VALUE)
             .any { it.service.className == PlayerService::class.java.name }
 
-        // Never remove the audio cache while the player service may be using it.
+        // Never remove cache files while the player service may be using them.
         if (isPlayerServiceRunning) return Result.success()
 
+        // These are managed disk caches with their own LRU/size limits. Keeping
+        // them avoids re-downloading artwork and audio every 30-minute cleanup.
+        val managedCacheDirectories = setOf("coil", "exoplayer")
         applicationContext.cacheDir.listFiles()?.forEach { file ->
-            file.deleteRecursively()
+            if (file.name !in managedCacheDirectories) {
+                file.deleteRecursively()
+            }
         }
 
         return Result.success()
