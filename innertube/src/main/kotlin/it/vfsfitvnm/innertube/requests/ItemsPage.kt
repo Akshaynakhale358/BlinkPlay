@@ -30,7 +30,7 @@ suspend fun <T : Innertube.Item> Innertube.itemsPage(
         )
     }.body<BrowseResponse>()
 
-    val sectionListRendererContent = response
+    val sectionContents = response
         .contents
         ?.singleColumnBrowseResultsRenderer
         ?.tabs
@@ -39,16 +39,22 @@ suspend fun <T : Innertube.Item> Innertube.itemsPage(
         ?.content
         ?.sectionListRenderer
         ?.contents
-        ?.firstOrNull()
+        ?: response.contents?.sectionListRenderer?.contents
+        ?: emptyList()
 
-    itemsPageFromMusicShelRendererOrGridRenderer(
-        musicShelfRenderer = sectionListRendererContent
-            ?.musicShelfRenderer,
-        gridRenderer = sectionListRendererContent
-            ?.gridRenderer,
-        fromMusicResponsiveListItemRenderer = fromMusicResponsiveListItemRenderer,
-        fromMusicTwoRowItemRenderer = fromMusicTwoRowItemRenderer,
-    )
+    // Artist browse responses may place a non-song section before the songs shelf.
+    // Inspect every section and return the first page containing mapped items or a continuation.
+    val pages = sectionContents.mapNotNull { section ->
+        itemsPageFromMusicShelRendererOrGridRenderer(
+            musicShelfRenderer = section.musicShelfRenderer,
+            gridRenderer = section.gridRenderer,
+            fromMusicResponsiveListItemRenderer = fromMusicResponsiveListItemRenderer,
+            fromMusicTwoRowItemRenderer = fromMusicTwoRowItemRenderer,
+        )
+    }
+
+    pages.firstOrNull { !it.items.isNullOrEmpty() || it.continuation != null }
+        ?: pages.firstOrNull()
 }
 
 suspend fun <T : Innertube.Item> Innertube.itemsPage(
