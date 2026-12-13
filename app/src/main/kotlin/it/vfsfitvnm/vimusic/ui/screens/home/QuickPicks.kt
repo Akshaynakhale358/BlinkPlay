@@ -1037,7 +1037,7 @@ private data class DiscoveryBundle(
 private fun calmMusicCategories(): List<DiscoverySubcategory> = listOf(
     DiscoverySubcategory("calm_alpha", "Calm", "Alpha Music", "calm", "alpha waves music 8hz relaxing focus"),
     DiscoverySubcategory("calm_beta", "Calm", "Beta Music", "calm", "beta waves music focus concentration"),
-    DiscoverySubcategory("calm_gamma", "Calm", "Gama Music", "calm", "gamma waves music meditation focus"),
+    DiscoverySubcategory("calm_gamma", "Calm", "Gamma Music", "calm", "gamma waves music meditation focus"),
     DiscoverySubcategory("calm_meditation", "Calm", "Meditation Music", "calm", "meditation music peaceful instrumental")
 )
 
@@ -1365,7 +1365,7 @@ private suspend fun fetchLongListenSongs(batchIndex: Int = 0): List<Innertube.So
         }
     }.awaitAll().flatten().distinctSongsByIdentity()
 
-    val longVideos = videoResults.filter { it.durationText.toDurationSeconds() > 15 * 60 }
+    val longVideos = videoResults.filter { it.durationText.toDurationSeconds() > 30 * 60 }
     val relevant = filterDiscoverySongs(
         DiscoverySubcategory("long_listen", "Long Listen", "Long Listen", "long", ""),
         longVideos
