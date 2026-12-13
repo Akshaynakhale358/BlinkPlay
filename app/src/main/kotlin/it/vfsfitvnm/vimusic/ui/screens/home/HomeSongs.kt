@@ -65,6 +65,7 @@ import it.vfsfitvnm.vimusic.utils.semiBold
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import androidx.compose.runtime.mutableIntStateOf
 
 private data class HomeSongCategory(val name: String, val query: String)
 
@@ -195,7 +196,7 @@ fun HomeSongs(homeResetKey: Int = 0, onSearchClick: () -> Unit, onPlaylistClick:
     val menuState = LocalMenuState.current
     val thumbnailSizeDp = Dimensions.thumbnails.song
     val thumbnailSizePx = thumbnailSizeDp.px
-    var dailySeed by remember { mutableStateOf(homeSongsDailySeed()) }
+    var dailySeed by remember { mutableIntStateOf(homeSongsDailySeed()) }
 
     // Refresh the category cards automatically at midnight in India time.
     LaunchedEffect(Unit) {
@@ -209,7 +210,7 @@ fun HomeSongs(homeResetKey: Int = 0, onSearchClick: () -> Unit, onPlaylistClick:
     }
     var selectedCategory by remember { mutableStateOf<HomeSongCategory?>(null) }
     LaunchedEffect(homeResetKey) { if (homeResetKey > 0) selectedCategory = null }
-    var refreshToken by remember { mutableStateOf(0) }
+    var refreshToken by remember { mutableIntStateOf(0) }
     var isRefreshing by remember { mutableStateOf(false) }
     var loadedCategorySongs by remember { mutableStateOf<Map<String, List<Innertube.SongItem>>>(emptyMap()) }
 
@@ -363,7 +364,7 @@ private fun HomeSongCategoryCard(
     val (_, typography) = LocalAppearance.current
     var songs by remember(category.name, dailySeed) { mutableStateOf<List<Innertube.SongItem>?>(null) }
     var failed by remember(category.name, dailySeed) { mutableStateOf(false) }
-    var retryKey by remember(category.name, dailySeed) { mutableStateOf(0) }
+    var retryKey by remember(category.name, dailySeed) { mutableIntStateOf(0) }
 
     LaunchedEffect(category, dailySeed, refreshToken, retryKey) {
         failed = false

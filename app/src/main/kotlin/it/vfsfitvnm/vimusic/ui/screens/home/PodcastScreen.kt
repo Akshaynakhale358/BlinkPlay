@@ -58,6 +58,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
 import org.xmlpull.v1.XmlPullParser
+import androidx.compose.runtime.mutableIntStateOf
 
 private data class PodcastSearchResult(
     val title: String,
@@ -118,7 +119,7 @@ fun PodcastScreen(homeResetKey: Int) {
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val storefronts = remember { listOf("in", "us", "gb", "ca", "au", "sg", "nz", "ie", "za", "de", "fr", "jp", "br", "mx") }
-    var nextStorefrontIndex by remember { mutableStateOf(1) }
+    var nextStorefrontIndex by remember { mutableIntStateOf(1) }
     var isLoadingMore by remember { mutableStateOf(false) }
     val loadedPodcastKeys = remember { mutableStateListOf<String>() }
 

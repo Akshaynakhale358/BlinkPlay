@@ -43,6 +43,7 @@ import it.vfsfitvnm.vimusic.utils.secondary
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import androidx.compose.runtime.mutableIntStateOf
 
 @ExperimentalAnimationApi
 @ExperimentalFoundationApi
@@ -69,7 +70,7 @@ inline fun <T : Innertube.Item> ItemsPage(
     var itemsPage by persist<Innertube.ItemsPage<T>?>(tag)
     var isRefreshing by remember { mutableStateOf(false) }
     var hasLoadError by remember { mutableStateOf(false) }
-    var retryKey by remember { mutableStateOf(0) }
+    var retryKey by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(lazyListState, updatedItemsPageProvider) {
         if (refreshOnEnter) itemsPage = null

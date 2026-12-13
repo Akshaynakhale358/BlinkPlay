@@ -68,6 +68,7 @@ import it.vfsfitvnm.vimusic.utils.forcePlayFromBeginning
 import it.vfsfitvnm.vimusic.utils.isLandscape
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import androidx.compose.runtime.mutableIntStateOf
 
 @ExperimentalFoundationApi
 @ExperimentalAnimationApi
@@ -85,7 +86,7 @@ fun PlaylistSongList(
     var playlistPage by persist<Innertube.PlaylistOrAlbumPage?>("playlist/$browseId/${params.orEmpty()}/playlistPage-v5")
     var playlistLoadError by rememberSaveable(browseId) { mutableStateOf(false) }
     var isLoadingPlaylist by rememberSaveable(browseId) { mutableStateOf(false) }
-    var retryKey by rememberSaveable(browseId) { mutableStateOf(0) }
+    var retryKey by rememberSaveable(browseId) { mutableIntStateOf(0) }
 
     LaunchedEffect(browseId, params, retryKey) {
         if (playlistPage?.songsPage?.items.isNullOrEmpty() != false &&

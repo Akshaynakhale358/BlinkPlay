@@ -82,6 +82,7 @@ import it.vfsfitvnm.vimusic.utils.shuffleQueue
 import it.vfsfitvnm.vimusic.utils.smoothScrollToTop
 import it.vfsfitvnm.vimusic.utils.windows
 import kotlinx.coroutines.launch
+import androidx.compose.runtime.mutableIntStateOf
 
 @ExperimentalFoundationApi
 @ExperimentalAnimationApi
@@ -129,7 +130,7 @@ fun Queue(
         val thumbnailSizePx = thumbnailSizeDp.px
 
         var mediaItemIndex by remember {
-            mutableStateOf(if (player.mediaItemCount == 0) -1 else player.currentMediaItemIndex)
+            mutableIntStateOf(if (player.mediaItemCount == 0) -1 else player.currentMediaItemIndex)
         }
 
         var windows by remember {

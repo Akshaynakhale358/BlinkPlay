@@ -76,6 +76,7 @@ import kotlin.system.measureTimeMillis
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.withContext
+import androidx.compose.runtime.mutableIntStateOf
 
 @ExperimentalAnimationApi
 @Composable
@@ -545,7 +546,7 @@ fun MediaItemMenu(
                                 onDismiss = { isShowingSleepTimerDialog = false }
                             ) {
                                 var amount by remember {
-                                    mutableStateOf(1)
+                                    mutableIntStateOf(1)
                                 }
 
                                 BasicText(

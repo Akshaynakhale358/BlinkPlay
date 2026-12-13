@@ -112,6 +112,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.mutableIntStateOf
 
 
 @ExperimentalFoundationApi
@@ -129,7 +130,7 @@ fun QuickPicks(
     val menuState = LocalMenuState.current
     val windowInsets = LocalPlayerAwareWindowInsets.current
 
-    var refreshToken by remember { mutableStateOf(0) }
+    var refreshToken by remember { mutableIntStateOf(0) }
     var isRefreshing by remember { mutableStateOf(false) }
     var completedRefreshTasks by remember { mutableStateOf(emptySet<String>()) }
     fun markRefreshTaskComplete(task: String) {
@@ -152,15 +153,15 @@ fun QuickPicks(
     var isLoadingLongListen by remember { mutableStateOf(true) }
     var selectedDiscoveryCategory by remember { mutableStateOf<DiscoverySubcategory?>(null) }
     var isLoadingMoreDiscovery by remember { mutableStateOf(false) }
-    var discoveryBatchIndex by remember { mutableStateOf(0) }
-    var emptyDiscoveryBatches by remember { mutableStateOf(0) }
+    var discoveryBatchIndex by remember { mutableIntStateOf(0) }
+    var emptyDiscoveryBatches by remember { mutableIntStateOf(0) }
     var hasMoreDiscoveryResults by remember { mutableStateOf(true) }
     var selectedQuickPicksShelf by remember { mutableStateOf<String?>(null) }
     var pendingShelfLoad by remember { mutableStateOf<String?>(null) }
     var loadingShelfKeys by remember { mutableStateOf(setOf<String>()) }
     var shelfBatchIndexes by remember { mutableStateOf(emptyMap<String, Int>()) }
 
-    var discoveryDailyToken by remember { mutableStateOf(0) }
+    var discoveryDailyToken by remember { mutableIntStateOf(0) }
 
     // Refresh only the three discovery bundles at Indian midnight so their songs
     // rotate daily without changing the other Quick Picks shelves.
@@ -399,7 +400,7 @@ fun QuickPicks(
         }
     }
 
-    var savedHomeScrollOffset by remember { mutableStateOf(0) }
+    var savedHomeScrollOffset by remember { mutableIntStateOf(0) }
     var restoreHomeScroll by remember { mutableStateOf(false) }
 
     // Re-selecting Quick Picks in the navigation rail always returns to its home.
