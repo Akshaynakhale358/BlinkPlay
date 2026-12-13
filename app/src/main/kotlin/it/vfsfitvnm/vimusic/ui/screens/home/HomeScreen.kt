@@ -143,14 +143,14 @@ fun HomeScreen(onPlaylistUrl: (String) -> Unit) {
                 onTabChanged = { newIndex ->
                     if (newIndex == tabIndex) {
                         when (newIndex) {
-                            0 -> quickPicksHomeResetKey.value += 1
-                            1 -> songsHomeResetKey.value += 1
-                            3 -> albumsHomeResetKey.value += 1
-                            4 -> artistsHomeResetKey.value += 1
-                            5 -> podcastHomeResetKey.value += 1
+                            0 -> quickPicksHomeResetKey.intValue += 1
+                            1 -> songsHomeResetKey.intValue += 1
+                            3 -> albumsHomeResetKey.intValue += 1
+                            4 -> artistsHomeResetKey.intValue += 1
+                            5 -> podcastHomeResetKey.intValue += 1
                         }
                     } else {
-                        if (newIndex == 5) podcastHomeResetKey.value += 1
+                        if (newIndex == 5) podcastHomeResetKey.intValue += 1
                         saveTabChanged(newIndex)
                     }
                 },
@@ -179,7 +179,7 @@ fun HomeScreen(onPlaylistUrl: (String) -> Unit) {
                 saveableStateHolder.SaveableStateProvider(key = currentTabIndex) {
                     when (currentTabIndex) {
                         0 -> QuickPicks(
-                            homeResetKey = quickPicksHomeResetKey.value,
+                            homeResetKey = quickPicksHomeResetKey.intValue,
                             onAlbumClick = { albumRoute(it) },
                             onArtistClick = { artistRoute(it) },
                             onPlaylistClick = { playlistRoute(it) },
@@ -187,7 +187,7 @@ fun HomeScreen(onPlaylistUrl: (String) -> Unit) {
                         )
 
                         1 -> HomeSongs(
-                            homeResetKey = songsHomeResetKey.value,
+                            homeResetKey = songsHomeResetKey.intValue,
                             onSearchClick = { searchRoute("") },
                             onPlaylistClick = { playlistRoute(it) }
                         )
@@ -199,18 +199,18 @@ fun HomeScreen(onPlaylistUrl: (String) -> Unit) {
                         )
 
                         3 -> HomeAlbums(
-                            homeResetKey = albumsHomeResetKey.value,
+                            homeResetKey = albumsHomeResetKey.intValue,
                             onAlbumClick = { albumRoute(it) },
                             onSearchClick = { searchRoute("") }
                         )
 
                         4 -> HomeArtistList(
-                            homeResetKey = artistsHomeResetKey.value,
+                            homeResetKey = artistsHomeResetKey.intValue,
                             onArtistClick = { artistRoute(it) },
                             onSearchClick = { searchRoute("") }
                         )
 
-                        5 -> key(podcastHomeResetKey.value) { PodcastScreen(homeResetKey = podcastHomeResetKey.value) }
+                        5 -> key(podcastHomeResetKey.intValue) { PodcastScreen(homeResetKey = podcastHomeResetKey.intValue) }
                     }
                 }
             }
