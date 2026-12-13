@@ -2,6 +2,7 @@ package it.vfsfitvnm.vimusic.service.cipher
 
 import android.content.Context
 import android.net.Uri
+import androidx.core.net.toUri
 import android.util.Log
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -98,7 +99,7 @@ object Cipher {
 
     /** Leaves the URL untouched when it carries no `n`, which is the case for the mobile clients. */
     private suspend fun applyNTransform(url: String): String {
-        val current = runCatching { Uri.parse(url).getQueryParameter("n") }.getOrNull() ?: return url
+        val current = runCatching { url.toUri().getQueryParameter("n") }.getOrNull() ?: return url
         val transformed = webView?.transformN(current)
         if (transformed.isNullOrEmpty() || transformed == "null") {
             Log.w(TAG, "n transform unavailable, leaving parameter as-is")

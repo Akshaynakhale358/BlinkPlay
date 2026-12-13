@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
 import android.net.Uri
 import androidx.core.graphics.applyCanvas
+import androidx.core.graphics.createBitmap
 import coil.imageLoader
 import coil.request.Disposable
 import coil.request.ImageRequest
@@ -48,7 +49,7 @@ class BitmapProvider(
         lastIsSystemInDarkMode = isSystemInDarkMode
 
         defaultBitmap =
-            Bitmap.createBitmap(bitmapSize, bitmapSize, Bitmap.Config.ARGB_8888).applyCanvas {
+            createBitmap(bitmapSize, bitmapSize, Bitmap.Config.ARGB_8888).applyCanvas {
                 drawColor(colorProvider(isSystemInDarkMode))
             }
 

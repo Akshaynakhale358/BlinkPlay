@@ -115,7 +115,7 @@ dependencies {
 
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.foundation)
-    implementation("androidx.compose.material3:material3")
+    implementation(libs.compose.material3)
     implementation(libs.compose.ui)
     implementation(libs.compose.ui.util)
     implementation(libs.compose.ripple)
@@ -129,7 +129,7 @@ dependencies {
     implementation(libs.serialization.json)
 
     implementation(libs.core.ktx)
-    implementation("androidx.work:work-runtime-ktx:2.11.1")
+    implementation(libs.work.runtime)
     implementation(libs.lifecycle.runtime)
     implementation(libs.annotation)
     implementation(libs.palette)
