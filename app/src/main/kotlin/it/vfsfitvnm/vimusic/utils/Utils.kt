@@ -30,8 +30,8 @@ val Innertube.SongItem.asMediaItem: MediaItem
                     Bundle().apply {
                         putString("albumId", album?.endpoint?.browseId)
                         putString("durationText", durationText)
-                        putStringArrayList("artistNames", authors?.filter { it.endpoint != null }?.mapNotNull { it.name }?.let(::ArrayList))
-                        putStringArrayList("artistIds", authors?.mapNotNull { it.endpoint?.browseId }?.let(::ArrayList))
+                        putStringArrayList("artistNames", authors?.filter { it.endpoint != null }?.mapNotNull { it.name }?.let { ArrayList(it) })
+                        putStringArrayList("artistIds", authors?.mapNotNull { it.endpoint?.browseId }?.let { ArrayList(it) })
                     }
                 )
                 .build()
@@ -51,8 +51,8 @@ val Innertube.VideoItem.asMediaItem: MediaItem
                 .setExtras(
                     Bundle().apply {
                         putString("durationText", durationText)
-                        putStringArrayList("artistNames", if (isOfficialMusicVideo) authors?.filter { it.endpoint != null }?.mapNotNull { it.name }?.let(::ArrayList) else null)
-                        putStringArrayList("artistIds", if (isOfficialMusicVideo) authors?.mapNotNull { it.endpoint?.browseId }?.let(::ArrayList) else null)
+                        putStringArrayList("artistNames", if (isOfficialMusicVideo) authors?.filter { it.endpoint != null }?.mapNotNull { it.name }?.let { ArrayList(it) } else null)
+                        putStringArrayList("artistIds", if (isOfficialMusicVideo) authors?.mapNotNull { it.endpoint?.browseId }?.let { ArrayList(it) } else null)
                     }
                 )
                 .build()
