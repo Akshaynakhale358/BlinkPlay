@@ -1,4 +1,4 @@
-@file:androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
+@file:Suppress("UnsafeOptInUsageError")
 
 package it.vfsfitvnm.vimusic.ui.screens.settings
 
