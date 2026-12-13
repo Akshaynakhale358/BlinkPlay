@@ -1080,7 +1080,7 @@ class PlayerService : InvincibleService(), Player.Listener, PlaybackStatsListene
                         }
                         val poToken = session?.let { poTokenGenerator.getWebClientPoToken(videoId, it) }
 
-                        val useWebClient = cipherReady && poToken != null && session != null
+                        val useWebClient = cipherReady && poToken != null
                         // Kept at info: this one line is what identifies a broken playback
                         // pipeline in the field, and it carries no values, only whether each
                         // piece resolved.
