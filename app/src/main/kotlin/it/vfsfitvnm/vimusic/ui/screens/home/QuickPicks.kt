@@ -176,8 +176,6 @@ fun QuickPicks(
     // Clear old category data on refresh/day change. Each card fetches only
     // when its LazyRow item enters the viewport, instead of loading every shelf at once.
     LaunchedEffect(refreshToken, discoveryDailyToken) {
-        discoverySongs = emptyMap()
-        calmCategorySongs = emptyMap()
     }
 
     // Long Listen refreshes on pull-to-refresh and automatically at Indian midnight.
@@ -203,9 +201,6 @@ fun QuickPicks(
     // response. Related-song enrichment runs afterward without blocking first paint.
     LaunchedEffect(refreshToken) {
         isLoadingSongsForYou = true
-        trendingSongs = emptyList()
-        topSongs = emptyList()
-        newReleases = emptyList()
         coroutineScope {
             val forYouJob = launch {
                 val firstPaint = withContext(Dispatchers.IO) {
