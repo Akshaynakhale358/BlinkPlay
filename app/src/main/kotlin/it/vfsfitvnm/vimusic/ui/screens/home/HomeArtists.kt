@@ -79,6 +79,7 @@ fun HomeArtistList(
     var previouslyShownArtistKeys by remember { mutableStateOf<Set<String>>(emptySet()) }
     val refreshSearchPhrases = listOf("latest new music artists", "recently trending singers", "new and emerging music artists")
     val refreshSearchPhrase = refreshSearchPhrases[refreshToken.mod(refreshSearchPhrases.size)]
+    // Rotate the search phrase on every manual refresh to request a different result set.
     val queries = categories.first { it.first == selectedCategory }.second
     val gridState = rememberLazyGridState()
     LaunchedEffect(homeResetKey) {
