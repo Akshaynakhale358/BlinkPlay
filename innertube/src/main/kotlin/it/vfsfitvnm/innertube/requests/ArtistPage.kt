@@ -93,6 +93,11 @@ suspend fun Innertube.artistPage(body: BrowseBody): Result<Innertube.ArtistPage>
             songsEndpoint = songsSection
                 ?.bottomEndpoint
                 ?.browseEndpoint,
+            songsContinuation = songsSection
+                ?.continuations
+                ?.firstOrNull()
+                ?.nextContinuationData
+                ?.continuation,
             albums = albumsSection
                 ?.contents
                 ?.mapNotNull(MusicCarouselShelfRenderer.Content::musicTwoRowItemRenderer)
