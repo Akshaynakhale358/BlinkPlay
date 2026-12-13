@@ -419,8 +419,13 @@ private fun searchPodcasts(term: String): List<PodcastSearchResult> {
 
 private fun cleanPodcastHtml(raw: String): String {
     if (raw.isBlank()) return ""
-    return Html.fromHtml(raw, Html.FROM_HTML_MODE_COMPACT)
-        .toString()
+    val parsed = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
+        Html.fromHtml(raw, Html.FROM_HTML_MODE_COMPACT)
+    } else {
+        @Suppress("DEPRECATION")
+        Html.fromHtml(raw)
+    }
+    return parsed.toString()
         .replace(Regex("[\\t ]+"), " ")
         .replace(Regex("\\n{3,}"), "\\n\\n")
         .trim()
