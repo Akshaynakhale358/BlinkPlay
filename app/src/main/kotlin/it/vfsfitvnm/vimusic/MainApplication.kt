@@ -18,14 +18,14 @@ class MainApplication : Application(), ImageLoaderFactory {
         super.onCreate()
         DatabaseInitializer(this)
 
-        val dailyCacheCleanup = PeriodicWorkRequestBuilder<DailyCacheCleanupWorker>(
-            24, TimeUnit.HOURS
-        ).setInitialDelay(24, TimeUnit.HOURS).build()
+        val cacheCleanup = PeriodicWorkRequestBuilder<DailyCacheCleanupWorker>(
+            30, TimeUnit.MINUTES
+        ).setInitialDelay(30, TimeUnit.MINUTES).build()
 
         WorkManager.getInstance(this).enqueueUniquePeriodicWork(
-            "blinkplay_daily_cache_cleanup",
-            ExistingPeriodicWorkPolicy.KEEP,
-            dailyCacheCleanup
+            "blinkplay_cache_cleanup_30m",
+            ExistingPeriodicWorkPolicy.UPDATE,
+            cacheCleanup
         )
     }
 
