@@ -119,6 +119,7 @@ inline fun <T : Innertube.Item> ItemsPage(
                                     val uniqueSongs = pageItems
                                         .filterIsInstance<Innertube.SongItem>()
                                         .distinctSongsByIdentity()
+                                    @Suppress("UNCHECKED_CAST")
                                     val rankedSongs = personalizeSongItems(uniqueSongs) as List<T>
                                     itemsPage = mergedPage.copy(items = rankedSongs)
                                 } else {
