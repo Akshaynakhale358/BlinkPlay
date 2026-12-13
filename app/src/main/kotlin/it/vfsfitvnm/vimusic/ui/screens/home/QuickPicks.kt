@@ -321,8 +321,9 @@ fun QuickPicks(
                                 fetchDiscoveryCategoryMore(category, currentSongs, nextBatch)
                             }.getOrDefault(emptyList())
                         }
-                        val existingKeys = currentSongs.map(Innertube.SongItem::key).toHashSet()
-                        val uniqueMore = moreSongs.filter { it.key !in existingKeys }
+                        val existingIdentities = currentSongs.map(::songDuplicateIdentity).toHashSet()
+                        val uniqueMore = moreSongs.filter { songDuplicateIdentity(it) !in existingIdentities }
+                            .distinctSongsByIdentity()
                         if (uniqueMore.isNotEmpty()) {
                             if (category.key.startsWith("calm_")) {
                                 calmCategorySongs = calmCategorySongs +
@@ -363,8 +364,9 @@ fun QuickPicks(
             }
             val nextBatch = (shelfBatchIndexes[shelfKey] ?: 0) + 1
             val more = withContext(Dispatchers.IO) { fetchMoreQuickPicksShelf(shelfKey, current, nextBatch) }
-            val existing = current.map(Innertube.SongItem::key).toHashSet()
-            val unique = more.filter { it.key !in existing }
+            val existingIdentities = current.map(::songDuplicateIdentity).toHashSet()
+            val unique = more.filter { songDuplicateIdentity(it) !in existingIdentities }
+                .distinctSongsByIdentity()
             if (unique.isNotEmpty()) {
                 when (shelfKey) {
                     "for_you" -> songsForYou = filterRegularSongDuration(songsForYou + unique)
