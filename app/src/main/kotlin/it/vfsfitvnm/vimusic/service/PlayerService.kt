@@ -1361,6 +1361,9 @@ class PlayerService : InvincibleService(), Player.Listener, PlaybackStatsListene
             else -> Unit
         }
 
+        // Android Auto's browser callback overrides this with local-library voice search.
+        override fun onPlayFromSearch(query: String?, extras: Bundle?) = Unit
+
         override fun onPlay() = player.play()
         override fun onPause() = player.pause()
         override fun onSkipToPrevious() = runCatching(player::forceSeekToPrevious).let { }
