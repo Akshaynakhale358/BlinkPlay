@@ -24,7 +24,7 @@ suspend fun <T : Innertube.Item> Innertube.itemsPage(
         mask(
             "contents.singleColumnBrowseResultsRenderer(" +
                 "tabs.tabRenderer(content.sectionListRenderer(contents(" +
-                "musicShelfRenderer(continuations,contents.$musicResponsiveListItemRendererMask)," +
+                "musicShelfRenderer(continuations,contents.$musicResponsiveListItemRendererMask,contents.continuationItemRenderer(continuationEndpoint))," +
                 "gridRenderer(items.$musicTwoRowItemRendererMask)" +
                 "))))"
         )
@@ -66,17 +66,41 @@ suspend fun <T : Innertube.Item> Innertube.itemsPage(
 ) = runCatchingNonCancellable {
     val response = client.post(browse) {
         setBody(body)
-        mask("continuationContents.musicShelfContinuation(continuations,contents.$musicResponsiveListItemRendererMask)")
+        mask("continuationContents.musicShelfContinuation(continuations,contents.$musicResponsiveListItemRendererMask,contents.continuationItemRenderer(continuationEndpoint))," +
+            "onResponseReceivedActions.appendContinuationItemsAction.continuationItems(musicResponsiveListItemRenderer($musicResponsiveListItemRendererMask),continuationItemRenderer(continuationEndpoint))," +
+            "onResponseReceivedEndpoints.appendContinuationItemsAction.continuationItems(musicResponsiveListItemRenderer($musicResponsiveListItemRendererMask),continuationItemRenderer(continuationEndpoint))")
     }.body<ContinuationResponse>()
 
-    itemsPageFromMusicShelRendererOrGridRenderer(
-        musicShelfRenderer = response
-            .continuationContents
-            ?.musicShelfContinuation,
+    val shelfPage = itemsPageFromMusicShelRendererOrGridRenderer(
+        musicShelfRenderer = response.continuationContents?.musicShelfContinuation,
         gridRenderer = null,
         fromMusicResponsiveListItemRenderer = fromMusicResponsiveListItemRenderer,
         fromMusicTwoRowItemRenderer = fromMusicTwoRowItemRenderer,
     )
+
+    val continuationItems = (response.onResponseReceivedActions.orEmpty() +
+        response.onResponseReceivedEndpoints.orEmpty())
+        .flatMap { action ->
+            (action.appendContinuationItemsAction ?: action.reloadContinuationItemsCommand)
+                ?.continuationItems.orEmpty()
+        }
+
+    val appendedSongs = continuationItems
+        .mapNotNull(ContinuationResponse.ContinuationItem::musicResponsiveListItemRenderer)
+        .mapNotNull(fromMusicResponsiveListItemRenderer)
+    val appendedContinuation = continuationItems
+        .mapNotNull(ContinuationResponse.ContinuationItem::continuationItemRenderer)
+        .lastOrNull()
+        ?.continuationEndpoint
+        ?.token()
+
+    if (!shelfPage?.items.isNullOrEmpty() || shelfPage?.continuation != null) {
+        shelfPage
+    } else if (appendedSongs.isNotEmpty() || appendedContinuation != null) {
+        Innertube.ItemsPage(items = appendedSongs, continuation = appendedContinuation)
+    } else {
+        shelfPage
+    }
 }
 
 private fun <T : Innertube.Item> itemsPageFromMusicShelRendererOrGridRenderer(
@@ -91,7 +115,12 @@ private fun <T : Innertube.Item> itemsPageFromMusicShelRendererOrGridRenderer(
                 .continuations
                 ?.firstOrNull()
                 ?.nextContinuationData
-                ?.continuation,
+                ?.continuation
+                ?: musicShelfRenderer.contents
+                    ?.mapNotNull(MusicShelfRenderer.Content::continuationItemRenderer)
+                    ?.lastOrNull()
+                    ?.continuationEndpoint
+                    ?.token(),
             items = musicShelfRenderer
                 .contents
                 ?.mapNotNull(MusicShelfRenderer.Content::musicResponsiveListItemRenderer)
