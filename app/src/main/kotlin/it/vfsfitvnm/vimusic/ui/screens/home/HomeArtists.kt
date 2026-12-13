@@ -76,6 +76,9 @@ fun HomeArtistList(
     )
     var selectedCategory by remember { mutableStateOf("All") }
     var refreshToken by remember { mutableStateOf(0) }
+    var previouslyShownArtistKeys by remember { mutableStateOf<Set<String>>(emptySet()) }
+    val refreshSearchPhrases = listOf("latest new music artists", "recently trending singers", "new and emerging music artists")
+    val refreshSearchPhrase = refreshSearchPhrases[refreshToken.mod(refreshSearchPhrases.size)]
     val queries = categories.first { it.first == selectedCategory }.second
     val gridState = rememberLazyGridState()
     LaunchedEffect(homeResetKey) {
@@ -114,7 +117,7 @@ fun HomeArtistList(
                         val token = continuation
                         val result = if (token == null) {
                             Innertube.searchPage(
-                                body = SearchBody(context = indiaContext, query = query, params = Innertube.SearchFilter.Artist.value),
+                                body = SearchBody(context = indiaContext, query = "$refreshSearchPhrase $query", params = Innertube.SearchFilter.Artist.value),
                                 fromMusicShelfRendererContent = Innertube.ArtistItem::from
                             )
                         } else {
@@ -126,7 +129,8 @@ fun HomeArtistList(
                         val page = result?.getOrNull()
                         val incoming = page?.items.orEmpty()
                         val known = artists.mapTo(mutableSetOf()) { it.key }
-                        val newItems = incoming.filter { known.add(it.key) }
+                        val newItems = incoming.filter { known.add(it.key) && it.key !in previouslyShownArtistKeys }
+                        previouslyShownArtistKeys = previouslyShownArtistKeys + newItems.map { it.key }
                         if (newItems.isNotEmpty()) {
                             artists = artists + newItems
                         }
