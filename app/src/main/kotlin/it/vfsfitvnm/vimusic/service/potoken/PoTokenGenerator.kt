@@ -66,7 +66,6 @@ class PoTokenGenerator(private val context: Context) {
             val result = withTimeout(POTOKEN_TIMEOUT_MS) {
                 generate(videoId, sessionId, forceRecreate = false)
             }
-            if (result == null) Log.w(TAG, "poToken generator returned nothing")
             result
         } catch (e: TimeoutCancellationException) {
             Log.e(TAG, "outer timeout wrapper fired: ${e.message}", e)
