@@ -325,6 +325,7 @@ fun ArtistScreen(browseId: String) {
                                         )
                                     })
                                 },
+                                refreshOnEnter = true,
                                 itemContent = { album ->
                                     AlbumItem(
                                         album = album,
@@ -375,6 +376,7 @@ fun ArtistScreen(browseId: String) {
                                         )
                                     })
                                 },
+                                refreshOnEnter = true,
                                 itemContent = { album ->
                                     AlbumItem(
                                         album = album,
