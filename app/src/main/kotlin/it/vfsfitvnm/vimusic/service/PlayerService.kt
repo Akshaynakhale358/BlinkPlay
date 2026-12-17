@@ -137,6 +137,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import java.util.concurrent.ConcurrentHashMap
 
 @Suppress("DEPRECATION")
 /** Custom transport action surfaced on the Android Auto now-playing screen. */
@@ -193,6 +194,9 @@ class PlayerService : InvincibleService(), Player.Listener, PlaybackStatsListene
     override var isInvincibilityEnabled = false
 
     private var playbackRecoveryAttempts = 0
+    // Stream URLs can expire while a track is playing. Mark the current video so the
+    // resolving data source fetches a fresh URL instead of reusing the stale ring-buffer URL.
+    private val forceStreamRefresh = ConcurrentHashMap.newKeySet<String>()
 
     private var audioManager: AudioManager? = null
     private var audioDeviceCallback: AudioDeviceCallback? = null
@@ -416,20 +420,22 @@ class PlayerService : InvincibleService(), Player.Listener, PlaybackStatsListene
 
         if (mediaId == null) return
 
-        // Retry transient network/HTTP failures twice before moving on to the next track.
-        if (error.errorCode in 2000..2999 && playbackRecoveryAttempts < 2) {
+        // Refresh expired YouTube stream URLs before retrying. Calling prepare() alone can
+        // reuse the old signed URL from the resolver ring buffer, so explicitly invalidate it.
+        if (error.errorCode in 2000..2999 && playbackRecoveryAttempts < 4) {
             playbackRecoveryAttempts += 1
             val attempt = playbackRecoveryAttempts
+            forceStreamRefresh.add(mediaId)
             Handler(mainLooper).postDelayed({
                 if (
                     player.currentMediaItem?.mediaId == mediaId &&
                     player.playbackState == Player.STATE_IDLE
                 ) {
-                    Log.w(TAG, "retrying playback after I/O error (attempt $attempt)")
+                    Log.w(TAG, "refreshing stream and retrying playback (attempt $attempt)")
                     player.prepare()
                     player.play()
                 }
-            }, 1200L * attempt)
+            }, 1500L * attempt)
             return
         }
 
@@ -1070,10 +1076,18 @@ class PlayerService : InvincibleService(), Player.Listener, PlaybackStatsListene
                 dataSpec
             } else if (cache.isCached(videoId, dataSpec.position, chunkLength)) {
                 dataSpec
+            } else if (
+                !forceStreamRefresh.contains(videoId) &&
+                videoId == ringBuffer.getOrNull(0)?.first
+            ) {
+                dataSpec.withUri(ringBuffer.getOrNull(0)!!.second)
+            } else if (
+                !forceStreamRefresh.contains(videoId) &&
+                videoId == ringBuffer.getOrNull(1)?.first
+            ) {
+                dataSpec.withUri(ringBuffer.getOrNull(1)!!.second)
             } else {
                 when (videoId) {
-                    ringBuffer.getOrNull(0)?.first -> dataSpec.withUri(ringBuffer.getOrNull(0)!!.second)
-                    ringBuffer.getOrNull(1)?.first -> dataSpec.withUri(ringBuffer.getOrNull(1)!!.second)
                     else -> {
                         // A proof-of-origin token is what lifts YouTube's ~1 MB cap. One is
                         // bound to the session and travels with the /player request; the other is
@@ -1208,6 +1222,7 @@ class PlayerService : InvincibleService(), Player.Listener, PlaybackStatsListene
 
                         urlResult?.getOrThrow()?.let { url ->
                             ringBuffer.append(videoId to url.toUri())
+                            forceStreamRefresh.remove(videoId)
                             dataSpec.withUri(url.toUri())
                                 .subrange(dataSpec.uriPositionOffset, chunkLength)
                         } ?: throw PlaybackException(
