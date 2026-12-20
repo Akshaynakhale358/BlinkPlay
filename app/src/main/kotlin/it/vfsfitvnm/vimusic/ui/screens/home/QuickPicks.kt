@@ -474,6 +474,7 @@ fun QuickPicks(
                 completedRefreshTasks = emptySet()
                 isRefreshing = true
                 refreshToken += 1
+                scope.launch { scrollState.animateScrollTo(0) }
             }
         },
         modifier = Modifier.fillMaxSize()
