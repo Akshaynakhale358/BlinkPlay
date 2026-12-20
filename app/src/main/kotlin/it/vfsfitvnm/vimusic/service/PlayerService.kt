@@ -325,10 +325,18 @@ class PlayerService : InvincibleService(), Player.Listener, PlaybackStatsListene
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         if (!player.shouldBePlaying) {
-            // The user dismissed the app while playback is stopped. Do not let the
-            // paused-service keep-alive recreate a detached media notification.
+            // The user dismissed the app while playback is stopped. Disable the paused
+            // keep-alive and deactivate the MediaSession as well: cancelling only the
+            // foreground notification can leave Android's media controls in the shade.
             isInvincibilityEnabled = false
             makeInvincible(false)
+            mediaSession.setPlaybackState(
+                PlaybackState.Builder()
+                    .setState(PlaybackState.STATE_STOPPED, 0L, 0f)
+                    .setActions(0L)
+                    .build()
+            )
+            mediaSession.isActive = false
             stopForegroundAndRemoveNotification()
             stopSelf()
         }
@@ -862,6 +870,7 @@ class PlayerService : InvincibleService(), Player.Listener, PlaybackStatsListene
 
             if (player.shouldBePlaying && !isNotificationStarted) {
                 isNotificationStarted = true
+                mediaSession.isActive = true
                 startForegroundService(this@PlayerService, intent<PlayerService>())
                 startForeground(NotificationId, notification)
                 makeInvincible(false)
