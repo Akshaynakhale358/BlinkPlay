@@ -72,6 +72,13 @@ inline fun <T : Innertube.Item> ItemsPage(
     var hasLoadError by remember { mutableStateOf(false) }
     var retryKey by remember { mutableIntStateOf(0) }
 
+    // A refresh can be requested while the list is scrolled deep enough that the
+    // loading sentinel is no longer laid out. Return to the first page so the
+    // existing loading observer sees the first-page placeholder immediately.
+    LaunchedEffect(retryKey) {
+        if (retryKey > 0) lazyListState.scrollToItem(0)
+    }
+
     // Re-start loading when the artist page provider becomes available asynchronously.
     LaunchedEffect(lazyListState, itemsPageProvider != null) {
         if (refreshOnEnter) itemsPage = null
