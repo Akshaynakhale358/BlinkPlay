@@ -151,9 +151,11 @@ fun Player(
     BottomSheet(
         state = layoutState,
         modifier = modifier,
+        // Dismissing the player sheet (including a gesture intercepted while a
+        // mini-player menu is opening/closing) must never clear the active queue.
+        // Playback lifetime is controlled by explicit playback actions, not UI dismissal.
         onDismiss = {
             binder.stopRadio()
-            binder.player.clearMediaItems()
         },
         collapsedContent = {
             Box(
