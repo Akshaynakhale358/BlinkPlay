@@ -1438,7 +1438,9 @@ class PlayerService : InvincibleService(), Player.Listener, PlaybackStatsListene
 
     class NotificationDismissReceiver : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            context.stopService(context.intent<PlayerService>())
+            // Dismissing the media notification is a UI action, not a playback-stop
+            // command. Keep the media service and active queue alive while audio plays.
+            // When playback is paused, onTaskRemoved/service lifecycle handles cleanup.
         }
     }
 
