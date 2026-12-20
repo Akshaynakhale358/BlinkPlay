@@ -261,7 +261,9 @@ fun HomeSongs(homeResetKey: Int = 0, onSearchClick: () -> Unit, onPlaylistClick:
                 fetchHomeSongCategory(category, continuation, dailySeed, refreshToken, excluded)
             },
             emptyItemsText = "No songs found for this category. Pull down to retry.",
-            refreshOnEnter = true,
+            // Keep the last loaded category page when navigating away and back.
+            // Pull-to-refresh remains available for an explicit fresh request.
+            refreshOnEnter = false,
             headerContent = {
                 Column {
                     Header(title = "Songs", titleScale = 1.404f)
@@ -368,21 +370,38 @@ private fun HomeSongCategoryCard(
 
     LaunchedEffect(category, dailySeed, refreshToken, retryKey) {
         failed = false
-        val collected = mutableListOf<Innertube.SongItem>()
-        for (attempt in 0 until 4) {
-            val cycle = refreshToken + attempt
-            val result = withContext(Dispatchers.IO) {
-                runCatching {
-                    fetchHomeSongCategory(category, null, dailySeed, cycle)
-                }.getOrNull()
-            }
-            collected += result?.getOrNull()?.items.orEmpty()
-            if (collected.distinctSongsByIdentity().size >= 3) break
+
+        // Paint the first useful response immediately. Do not make the user wait
+        // for several sequential search requests before showing any songs.
+        val firstPage = withContext(Dispatchers.IO) {
+            runCatching {
+                fetchHomeSongCategory(category, null, dailySeed, refreshToken)
+            }.getOrNull()
         }
-        val loaded = collected.distinctSongsByIdentity().take(20)
-        songs = loaded
-        onSongsLoaded(category.name, loaded)
-        failed = loaded.isEmpty()
+        val firstSongs = firstPage?.getOrNull()?.items.orEmpty()
+            .distinctSongsByIdentity()
+            .take(20)
+        songs = firstSongs
+        onSongsLoaded(category.name, firstSongs)
+
+        // Enrich a short first response in the background; the first songs remain
+        // visible while the additional request is running.
+        if (firstSongs.size < 8) {
+            val collected = firstSongs.toMutableList()
+            for (attempt in 1 until 3) {
+                val result = withContext(Dispatchers.IO) {
+                    runCatching {
+                        fetchHomeSongCategory(category, null, dailySeed, refreshToken + attempt)
+                    }.getOrNull()
+                }
+                collected += result?.getOrNull()?.items.orEmpty()
+                val merged = collected.distinctSongsByIdentity().take(20)
+                songs = merged
+                onSongsLoaded(category.name, merged)
+                if (merged.size >= 8) break
+            }
+        }
+        failed = songs.isNullOrEmpty()
     }
 
     val visibleSongs = songsOverride ?: songs
