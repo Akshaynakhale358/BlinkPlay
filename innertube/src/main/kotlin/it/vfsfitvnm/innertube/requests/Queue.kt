@@ -1,17 +1,22 @@
 package it.vfsfitvnm.innertube.requests
 
 import io.ktor.client.call.body
+import io.ktor.client.request.headers
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import it.vfsfitvnm.innertube.Innertube
+import it.vfsfitvnm.innertube.withCurrentWebClientVersion
 import it.vfsfitvnm.innertube.models.GetQueueResponse
 import it.vfsfitvnm.innertube.models.bodies.QueueBody
 import it.vfsfitvnm.innertube.utils.from
 import it.vfsfitvnm.innertube.utils.runCatchingNonCancellable
 
 suspend fun Innertube.queue(body: QueueBody) = runCatchingNonCancellable {
+    val requestContext = body.context.withCurrentWebClientVersion()
+    val requestBody = body.copy(context = requestContext)
     val response = client.post(queue) {
-        setBody(body)
+        headers { identify(requestContext) }
+        setBody(requestBody)
         mask("queueDatas.content.$playlistPanelVideoRendererMask")
     }.body<GetQueueResponse>()
 
