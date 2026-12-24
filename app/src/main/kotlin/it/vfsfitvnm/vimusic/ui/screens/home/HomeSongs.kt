@@ -384,22 +384,18 @@ private fun HomeSongCategoryCard(
         songs = firstSongs
         onSongsLoaded(category.name, firstSongs)
 
-        // Enrich a short first response in the background; the first songs remain
-        // visible while the additional request is running.
-        if (firstSongs.size < 8) {
-            val collected = firstSongs.toMutableList()
-            for (attempt in 1 until 3) {
-                val result = withContext(Dispatchers.IO) {
-                    runCatching {
-                        fetchHomeSongCategory(category, null, dailySeed, refreshToken + attempt)
-                    }.getOrNull()
-                }
-                collected += result?.getOrNull()?.items.orEmpty()
-                val merged = collected.distinctSongsByIdentity().take(20)
-                songs = merged
-                onSongsLoaded(category.name, merged)
-                if (merged.size >= 8) break
+        // Avoid stacking multiple fallback searches for every visible category.
+        // A single background retry is enough for a genuinely sparse first response.
+        if (firstSongs.size < 4) {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    fetchHomeSongCategory(category, null, dailySeed, refreshToken + 1)
+                }.getOrNull()
             }
+            val merged = (firstSongs + result?.getOrNull()?.items.orEmpty())
+                .distinctSongsByIdentity().take(20)
+            songs = merged
+            onSongsLoaded(category.name, merged)
         }
         failed = songs.isNullOrEmpty()
     }
