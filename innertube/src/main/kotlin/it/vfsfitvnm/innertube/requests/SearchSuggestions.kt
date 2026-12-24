@@ -1,9 +1,11 @@
 package it.vfsfitvnm.innertube.requests
 
 import io.ktor.client.call.body
+import io.ktor.client.request.headers
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import it.vfsfitvnm.innertube.Innertube
+import it.vfsfitvnm.innertube.withCurrentWebClientVersion
 import it.vfsfitvnm.innertube.models.MusicShelfRenderer
 import it.vfsfitvnm.innertube.models.NavigationEndpoint
 import it.vfsfitvnm.innertube.models.SearchSuggestionsResponse
@@ -20,8 +22,11 @@ import it.vfsfitvnm.innertube.utils.runCatchingNonCancellable
  * artist, their songs and their playlists, in YouTube's own order.
  */
 suspend fun Innertube.searchSuggestions(body: SearchSuggestionsBody) = runCatchingNonCancellable {
+    val requestContext = body.context.withCurrentWebClientVersion()
+    val requestBody = body.copy(context = requestContext)
     val response = client.post(searchSuggestions) {
-        setBody(body)
+        headers { identify(requestContext) }
+        setBody(requestBody)
         mask(
             "contents.searchSuggestionsSectionRenderer.contents(" +
                 "searchSuggestionRenderer.navigationEndpoint.searchEndpoint.query," +
