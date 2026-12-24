@@ -2,9 +2,11 @@ package it.vfsfitvnm.innertube.requests
 
 import io.ktor.client.call.body
 import io.ktor.client.request.headers
+import io.ktor.client.request.headers
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import it.vfsfitvnm.innertube.Innertube
+import it.vfsfitvnm.innertube.withCurrentWebClientVersion
 import it.vfsfitvnm.innertube.withCurrentWebClientVersion
 import it.vfsfitvnm.innertube.models.BrowseResponse
 import it.vfsfitvnm.innertube.models.NextResponse
@@ -26,8 +28,11 @@ suspend fun Innertube.lyrics(body: NextBody): Result<String?>? = runCatchingNonC
     val browseId = nextResponse.watchNextTabBrowseId(LyricsBrowseIdPrefix)
         ?: return@runCatchingNonCancellable null
 
+    val browseBody = BrowseBody(browseId = browseId)
+    val browseContext = browseBody.context.withCurrentWebClientVersion()
     val response = client.post(browse) {
-        setBody(BrowseBody(browseId = browseId))
+        headers { identify(browseContext) }
+        setBody(browseBody.copy(context = browseContext))
         mask("contents.sectionListRenderer.contents.musicDescriptionShelfRenderer.description")
     }.body<BrowseResponse>()
 
