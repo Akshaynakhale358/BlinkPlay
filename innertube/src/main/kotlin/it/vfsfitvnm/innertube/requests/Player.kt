@@ -15,17 +15,43 @@ private const val PlayerFieldMask =
         "streamingData.adaptiveFormats,videoDetails.videoId"
 
 /**
- * Resolves the streaming formats for a track.
- *
- * Tries [Context.DefaultAndroidVr] first and falls back to [Context.DefaultIos]. Both return direct
- * audio URLs that need no signature deciphering, no proof-of-origin token and no signed-in account.
+ * Resolves stream formats using the current WEB_REMIX identity when proof-of-origin data is
+ * available, then falls back to anonymous mobile clients if YouTube rejects that request.
  */
 suspend fun Innertube.player(body: PlayerBody) = runCatchingNonCancellable {
-    val response = requestPlayer(body, body.context)
-    if (response.isPlayable) return@runCatchingNonCancellable response
+    // The WEB_REMIX version rotates independently of the app release. Keep the player request
+    // body and X-YouTube-Client-Version header synchronized with YouTube's live page config.
+    val primaryContext = if (body.context.client.clientName == "WEB_REMIX") {
+        body.context.copy(
+            client = body.context.client.copy(clientVersion = currentWebClientVersion())
+        )
+    } else {
+        body.context
+    }
 
-    val fallback = requestPlayer(body, Context.DefaultIos)
-    if (fallback.isPlayable) fallback else response
+    val primaryBody = body.copy(context = primaryContext)
+    val primaryResponse = requestPlayer(primaryBody, primaryContext)
+    if (primaryResponse.isPlayable) return@runCatchingNonCancellable primaryResponse
+
+    // A WEB_REMIX request carries web-only proof-of-origin and signature-timestamp fields.
+    // Never leak those fields into the anonymous mobile-client fallback request.
+    if (primaryContext.client.clientName == "WEB_REMIX") {
+        val androidBody = body.copy(
+            context = Context.DefaultAndroidVr,
+            serviceIntegrityDimensions = null,
+            playbackContext = null
+        )
+        val androidResponse = requestPlayer(androidBody, Context.DefaultAndroidVr)
+        if (androidResponse.isPlayable) return@runCatchingNonCancellable androidResponse
+    }
+
+    val iosBody = body.copy(
+        context = Context.DefaultIos,
+        serviceIntegrityDimensions = null,
+        playbackContext = null
+    )
+    val iosResponse = requestPlayer(iosBody, Context.DefaultIos)
+    if (iosResponse.isPlayable) iosResponse else iosResponse
 }
 
 private suspend fun Innertube.requestPlayer(body: PlayerBody, context: Context): PlayerResponse =
