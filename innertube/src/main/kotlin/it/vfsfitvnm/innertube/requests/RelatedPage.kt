@@ -1,6 +1,7 @@
 package it.vfsfitvnm.innertube.requests
 
 import io.ktor.client.call.body
+import io.ktor.client.request.headers
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import it.vfsfitvnm.innertube.Innertube
@@ -17,8 +18,18 @@ import it.vfsfitvnm.innertube.utils.runCatchingNonCancellable
 import it.vfsfitvnm.innertube.utils.watchNextTabBrowseId
 
 suspend fun Innertube.relatedPage(body: NextBody) = runCatchingNonCancellable {
+    // Keep WEB_REMIX's rotating version synchronized on both related-feed requests.
+    val clientVersion = currentWebClientVersion()
+    val requestContext = body.context.copy(
+        client = body.context.client.copy(clientVersion = clientVersion)
+    )
+    val requestBody = body.copy(context = requestContext)
     val nextResponse = client.post(next) {
-        setBody(body)
+        headers {
+            remove("X-YouTube-Client-Version")
+            append("X-YouTube-Client-Version", clientVersion)
+        }
+        setBody(requestBody)
         mask("contents.singleColumnMusicWatchNextResultsRenderer.tabbedRenderer.watchNextTabbedResultsRenderer.tabs.tabRenderer(endpoint,title)")
     }.body<NextResponse>()
 
@@ -26,7 +37,11 @@ suspend fun Innertube.relatedPage(body: NextBody) = runCatchingNonCancellable {
         ?: return@runCatchingNonCancellable null
 
     val response = client.post(browse) {
-        setBody(BrowseBody(browseId = browseId))
+        headers {
+            remove("X-YouTube-Client-Version")
+            append("X-YouTube-Client-Version", clientVersion)
+        }
+        setBody(BrowseBody(context = requestContext, browseId = browseId))
         mask("contents.sectionListRenderer.contents.musicCarouselShelfRenderer(header.musicCarouselShelfBasicHeaderRenderer(title,strapline),contents($musicResponsiveListItemRendererMask,$musicTwoRowItemRendererMask))")
     }.body<BrowseResponse>()
 
