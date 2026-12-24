@@ -2015,7 +2015,7 @@ private suspend fun fetchPersonalizedSongsForYouFirstPaint(
     val offset = if (seedPool.isEmpty()) 0 else Math.floorMod(refreshCycle * 2, seedPool.size)
     val seeds = (seedPool.drop(offset) + seedPool.take(offset)).take(2)
     val listenedIdentities = seedPool.map {
-        (it.title.trim().lowercase() + "|" + it.artistsText.orEmpty().trim().lowercase())
+        songDuplicateIdentity(it.title, it.artistsText.orEmpty().substringBefore(","), it.id)
     }.toSet()
 
     val queries = if (seeds.isEmpty()) {
@@ -2046,9 +2046,7 @@ private suspend fun fetchPersonalizedSongsForYouFirstPaint(
     }
     val candidates = (searchJob.await() + relatedJob.await())
         .filter { song ->
-            val identity = song.info?.name.orEmpty().trim().lowercase() + "|" +
-                song.authors?.firstOrNull()?.name.orEmpty().trim().lowercase()
-            identity !in listenedIdentities
+            songDuplicateIdentity(song) !in listenedIdentities
         }
         .distinctSongsByIdentity()
     personalizeAndDiversify(candidates)
@@ -2064,7 +2062,9 @@ private suspend fun fetchPersonalizedSongsForYou(refreshCycle: Int = 0): List<In
     val seedOffset = if (seedPool.isEmpty()) 0 else Math.floorMod(refreshCycle * 3, seedPool.size)
     val rotatedSeedPool = seedPool.drop(seedOffset) + seedPool.take(seedOffset)
     val seeds = rotatedSeedPool.take(4)
-    val listenedIds = (history + favorites).map { it.id }.toSet()
+    val listenedIdentities = seedPool.map {
+        songDuplicateIdentity(it.title, it.artistsText.orEmpty().substringBefore(","), it.id)
+    }.toSet()
 
     // With no listening history yet, populate from Indian discovery; taste ranking
     // will become personal automatically after the listener starts playing tracks.
@@ -2087,7 +2087,7 @@ private suspend fun fetchPersonalizedSongsForYou(refreshCycle: Int = 0): List<In
     }.awaitAll()
 
     val related = relatedFeeds.flatten()
-        .filter { it.key !in listenedIds }
+        .filter { songDuplicateIdentity(it) !in listenedIdentities }
         .distinctSongsByIdentity()
 
     // When related feeds are sparse, search from the actual listened-to songs, not generic hits.
@@ -2100,7 +2100,8 @@ private suspend fun fetchPersonalizedSongsForYou(refreshCycle: Int = 0): List<In
                 fetchSongsByCategoryWithFallback(query)
             }
         }.awaitAll().flatten()
-        val personalizedCandidates = (related + seedSearches).filter { it.key !in listenedIds }
+        val personalizedCandidates = (related + seedSearches)
+            .filter { songDuplicateIdentity(it) !in listenedIdentities }
             .distinctSongsByIdentity()
         if (personalizedCandidates.size >= 15) personalizedCandidates else {
             val broadFallback = fetchSearchAndRelatedBundle(
@@ -2108,7 +2109,7 @@ private suspend fun fetchPersonalizedSongsForYou(refreshCycle: Int = 0): List<In
                     listOf("popular Hindi songs India", "popular Marathi songs India", "latest Bollywood hits India", "viral Indian songs this week", "popular Punjabi songs India", "new Hindi indie songs"),
                     refreshCycle, 3
                 )
-            ).filter { it.key !in listenedIds }
+            ).filter { songDuplicateIdentity(it) !in listenedIdentities }
             (personalizedCandidates + broadFallback).distinctSongsByIdentity()
         }
     }
