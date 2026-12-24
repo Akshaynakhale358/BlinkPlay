@@ -2,11 +2,9 @@ package it.vfsfitvnm.innertube.requests
 
 import io.ktor.client.call.body
 import io.ktor.client.request.headers
-import io.ktor.client.request.headers
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import it.vfsfitvnm.innertube.Innertube
-import it.vfsfitvnm.innertube.withCurrentWebClientVersion
 import it.vfsfitvnm.innertube.withCurrentWebClientVersion
 import it.vfsfitvnm.innertube.models.BrowseResponse
 import it.vfsfitvnm.innertube.models.NextResponse
