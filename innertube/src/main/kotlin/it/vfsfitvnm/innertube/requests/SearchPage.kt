@@ -1,9 +1,11 @@
 package it.vfsfitvnm.innertube.requests
 
 import io.ktor.client.call.body
+import io.ktor.client.request.headers
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import it.vfsfitvnm.innertube.Innertube
+import it.vfsfitvnm.innertube.withCurrentWebClientVersion
 import it.vfsfitvnm.innertube.models.ContinuationResponse
 import it.vfsfitvnm.innertube.models.MusicShelfRenderer
 import it.vfsfitvnm.innertube.models.MusicTwoRowItemRenderer
@@ -17,8 +19,11 @@ suspend fun <T : Innertube.Item> Innertube.searchPage(
     fromMusicShelfRendererContent: (MusicShelfRenderer.Content) -> T?,
     fromMusicTwoRowItemRenderer: (MusicTwoRowItemRenderer) -> T? = { null }
 ) = runCatchingNonCancellable {
+    val requestContext = body.context.withCurrentWebClientVersion()
+    val requestBody = body.copy(context = requestContext)
     val response = client.post(search) {
-        setBody(body)
+        headers { identify(requestContext) }
+        setBody(requestBody)
         // Fetch only the search tabs and the shelf/grid fields used by the parser.
         // Avoid downloading the unrelated header, tracking and renderer payloads on every search.
         mask(
@@ -74,8 +79,11 @@ suspend fun <T : Innertube.Item> Innertube.searchPage(
     fromMusicShelfRendererContent: (MusicShelfRenderer.Content) -> T?,
     fromMusicTwoRowItemRenderer: (MusicTwoRowItemRenderer) -> T? = { null }
 ) = runCatchingNonCancellable {
+    val requestContext = body.context.withCurrentWebClientVersion()
+    val requestBody = body.copy(context = requestContext)
     val response = client.post(search) {
-        setBody(body)
+        headers { identify(requestContext) }
+        setBody(requestBody)
         mask("continuationContents.musicShelfContinuation(continuations,contents.$musicResponsiveListItemRendererMask)")
     }.body<ContinuationResponse>()
 
