@@ -8,6 +8,7 @@ import it.vfsfitvnm.innertube.models.Context
  */
 suspend fun Context.withCurrentWebClientVersion(): Context {
     if (client.clientName != "WEB_REMIX") return this
-    val version = Innertube.currentWebClientVersion()
+    val version = runCatching { Innertube.currentWebClientVersion() }
+        .getOrDefault(client.clientVersion)
     return copy(client = client.copy(clientVersion = version))
 }
