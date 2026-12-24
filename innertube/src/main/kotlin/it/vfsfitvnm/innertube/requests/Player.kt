@@ -15,42 +15,55 @@ private const val PlayerFieldMask =
         "streamingData.adaptiveFormats,videoDetails.videoId"
 
 /**
- * Resolves stream formats using the current WEB_REMIX identity when proof-of-origin data is
- * available, then falls back to anonymous mobile clients if YouTube rejects that request.
+ * Resolves stream formats using WEB_REMIX when available, then tries anonymous mobile
+ * clients whenever a response is refused OR a request itself fails.
  */
 suspend fun Innertube.player(body: PlayerBody) = runCatchingNonCancellable {
-    // The WEB_REMIX version rotates independently of the app release. Keep the player request
-    // body and X-YouTube-Client-Version header synchronized with YouTube's live page config.
+    // The web client version rotates independently of the app release. A failed page-config
+    // lookup must not prevent playback; retain the bundled version and continue to mobile fallbacks.
     val primaryContext = if (body.context.client.clientName == "WEB_REMIX") {
-        body.context.copy(
-            client = body.context.client.copy(clientVersion = currentWebClientVersion())
-        )
+        val version = runCatching { currentWebClientVersion() }
+            .getOrDefault(body.context.client.clientVersion)
+        body.context.copy(client = body.context.client.copy(clientVersion = version))
     } else {
         body.context
     }
 
-    val primaryBody = body.copy(context = primaryContext)
-    val primaryResponse = requestPlayer(primaryBody, primaryContext)
-    if (primaryResponse.isPlayable) return@runCatchingNonCancellable primaryResponse
+    var lastFailure: Throwable? = null
 
-    // A WEB_REMIX request carries web-only proof-of-origin and signature-timestamp fields.
-    // Never leak those fields into the anonymous mobile-client fallback request.
+    // HTTP errors, timeouts and deserialization errors are also fallback conditions. Previously
+    // they escaped the outer Result immediately, so Android/iOS were never attempted.
+    val primaryResponse = runCatching {
+        requestPlayer(body.copy(context = primaryContext), primaryContext)
+    }.onFailure { lastFailure = it }.getOrNull()
+
+    if (primaryResponse?.isPlayable == true) return@runCatchingNonCancellable primaryResponse
+
     if (primaryContext.client.clientName == "WEB_REMIX") {
+        val androidContext = Context.DefaultAndroidVr
         val androidBody = body.copy(
-            context = Context.DefaultAndroidVr,
+            context = androidContext,
             serviceIntegrityDimensions = null,
             playbackContext = null
         )
-        val androidResponse = requestPlayer(androidBody, Context.DefaultAndroidVr)
-        if (androidResponse.isPlayable) return@runCatchingNonCancellable androidResponse
+        val androidResponse = runCatching {
+            requestPlayer(androidBody, androidContext)
+        }.onFailure { lastFailure = it }.getOrNull()
+
+        if (androidResponse?.isPlayable == true) return@runCatchingNonCancellable androidResponse
     }
 
+    val iosContext = Context.DefaultIos
     val iosBody = body.copy(
-        context = Context.DefaultIos,
+        context = iosContext,
         serviceIntegrityDimensions = null,
         playbackContext = null
     )
-    requestPlayer(iosBody, Context.DefaultIos)
+    val iosResponse = runCatching {
+        requestPlayer(iosBody, iosContext)
+    }.onFailure { lastFailure = it }.getOrNull()
+
+    iosResponse ?: throw (lastFailure ?: IllegalStateException("All YouTube player clients failed"))
 }
 
 private suspend fun Innertube.requestPlayer(body: PlayerBody, context: Context): PlayerResponse =
