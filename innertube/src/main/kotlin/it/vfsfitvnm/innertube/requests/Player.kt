@@ -50,8 +50,7 @@ suspend fun Innertube.player(body: PlayerBody) = runCatchingNonCancellable {
         serviceIntegrityDimensions = null,
         playbackContext = null
     )
-    val iosResponse = requestPlayer(iosBody, Context.DefaultIos)
-    if (iosResponse.isPlayable) iosResponse else iosResponse
+    requestPlayer(iosBody, Context.DefaultIos)
 }
 
 private suspend fun Innertube.requestPlayer(body: PlayerBody, context: Context): PlayerResponse =
