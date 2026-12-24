@@ -1,6 +1,7 @@
 package it.vfsfitvnm.innertube.requests
 
 import io.ktor.client.call.body
+import io.ktor.client.request.headers
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import it.vfsfitvnm.innertube.Innertube
@@ -17,10 +18,19 @@ suspend fun <T : Innertube.Item> Innertube.searchPage(
     fromMusicShelfRendererContent: (MusicShelfRenderer.Content) -> T?,
     fromMusicTwoRowItemRenderer: (MusicTwoRowItemRenderer) -> T? = { null }
 ) = runCatchingNonCancellable {
+    // YouTube Music rotates WEB_REMIX versions. Keep the JSON client context and
+    // HTTP client-version header in sync for every search request.
+    val clientVersion = currentWebClientVersion()
+    val requestContext = body.context.copy(
+        client = body.context.client.copy(clientVersion = clientVersion)
+    )
+    val requestBody = body.copy(context = requestContext)
     val response = client.post(search) {
-        setBody(body)
-        // Fetch only the search tabs and the shelf/grid fields used by the parser.
-        // Avoid downloading the unrelated header, tracking and renderer payloads on every search.
+        headers {
+            remove("X-YouTube-Client-Version")
+            append("X-YouTube-Client-Version", clientVersion)
+        }
+        setBody(requestBody)
         mask(
             "contents.tabbedSearchResultsRenderer(" +
                 "tabs.tabRenderer(content.sectionListRenderer(contents(" +
@@ -30,9 +40,6 @@ suspend fun <T : Innertube.Item> Innertube.searchPage(
         )
     }.body<SearchResponse>()
 
-    // Search filters can return the requested results on a non-first tab.
-    // Collect matching shelves and grids from every tab so songs, albums,
-    // artists and playlists all use the same reliable parser.
     val sections = response.contents
         ?.tabbedSearchResultsRenderer
         ?.tabs
@@ -74,8 +81,17 @@ suspend fun <T : Innertube.Item> Innertube.searchPage(
     fromMusicShelfRendererContent: (MusicShelfRenderer.Content) -> T?,
     fromMusicTwoRowItemRenderer: (MusicTwoRowItemRenderer) -> T? = { null }
 ) = runCatchingNonCancellable {
+    val clientVersion = currentWebClientVersion()
+    val requestContext = body.context.copy(
+        client = body.context.client.copy(clientVersion = clientVersion)
+    )
+    val requestBody = body.copy(context = requestContext)
     val response = client.post(search) {
-        setBody(body)
+        headers {
+            remove("X-YouTube-Client-Version")
+            append("X-YouTube-Client-Version", clientVersion)
+        }
+        setBody(requestBody)
         mask("continuationContents.musicShelfContinuation(continuations,contents.$musicResponsiveListItemRendererMask)")
     }.body<ContinuationResponse>()
 
