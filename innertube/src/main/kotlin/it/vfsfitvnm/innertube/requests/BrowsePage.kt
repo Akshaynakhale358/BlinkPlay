@@ -242,7 +242,8 @@ suspend fun prioritizeIndianLanguageSongs(
 
 /** Fetch and parse one server-defined browse feed. */
 suspend fun Innertube.browsePage(body: BrowseBody) = runCatchingNonCancellable {
-    val clientVersion = currentWebClientVersion()
+    val clientVersion = runCatching { currentWebClientVersion() }
+        .getOrDefault(body.context.client.clientVersion)
     val requestBody = body.copy(
         context = body.context.copy(
             client = body.context.client.copy(clientVersion = clientVersion)
