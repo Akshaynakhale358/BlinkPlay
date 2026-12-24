@@ -2014,7 +2014,9 @@ private suspend fun fetchPersonalizedSongsForYouFirstPaint(
     val seedPool = (weightedHistory + playTimeHistory + favorites).distinctBy { it.id }
     val offset = if (seedPool.isEmpty()) 0 else Math.floorMod(refreshCycle * 2, seedPool.size)
     val seeds = (seedPool.drop(offset) + seedPool.take(offset)).take(2)
-    val listenedIds = seedPool.map { it.id }.toSet()
+    val listenedIdentities = seedPool.map {
+        (it.title.trim().lowercase() + "|" + it.artistsText.orEmpty().trim().lowercase())
+    }.toSet()
 
     val queries = if (seeds.isEmpty()) {
         cycleCategoryQueries(
@@ -2027,8 +2029,27 @@ private suspend fun fetchPersonalizedSongsForYouFirstPaint(
                 .filter { it.isNotBlank() }.joinToString(" ")
         }
     }
-    val candidates = fetchSearchOnlyBundle(queries)
-        .filter { it.key !in listenedIds }
+
+    // Search and related feeds run together, so the first shelf is not delayed by
+    // a second network round-trip after search has completed.
+    val searchJob = async { fetchSearchOnlyBundle(queries) }
+    val relatedJob = async {
+        seeds.map { seed ->
+            async {
+                runCatching {
+                    Innertube.relatedPage(
+                        NextBody(context = IndiaExploreContext, videoId = seed.id)
+                    )?.getOrNull()?.songs.orEmpty()
+                }.getOrDefault(emptyList())
+            }
+        }.awaitAll().flatten()
+    }
+    val candidates = (searchJob.await() + relatedJob.await())
+        .filter { song ->
+            val identity = song.info?.name.orEmpty().trim().lowercase() + "|" +
+                song.authors?.firstOrNull()?.name.orEmpty().trim().lowercase()
+            identity !in listenedIdentities
+        }
         .distinctSongsByIdentity()
     personalizeAndDiversify(candidates)
 }
