@@ -95,7 +95,10 @@ inline fun <T : Innertube.Item> ItemsPage(
                 if (!shouldLoadMore || hasLoadError) return@collect
 
                 val currentItemsPageProvider = updatedItemsPageProvider
-                    ?: return@collect
+                if (currentItemsPageProvider == null) {
+                    isRefreshing = false
+                    return@collect
+                }
 
                 val result: Result<Innertube.ItemsPage<T>?>? = try {
                     withContext(Dispatchers.IO) {
