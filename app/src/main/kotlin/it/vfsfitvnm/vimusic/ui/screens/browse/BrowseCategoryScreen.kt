@@ -99,6 +99,12 @@ fun BrowseCategoryScreen(
         loading = false
     }
 
+    @OptIn(ExperimentalMaterial3Api::class)
+    PullToRefreshBox(
+        isRefreshing = loading,
+        onRefresh = { retryKey += 1 },
+        modifier = Modifier.fillMaxSize()
+    ) {
     Column(
         modifier = Modifier
             .background(colorPalette.background0)
@@ -156,5 +162,6 @@ fun BrowseCategoryScreen(
                     .padding(16.dp)
             )
         }
+    }
     }
 }
