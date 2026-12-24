@@ -167,7 +167,7 @@ fun HomeArtistList(
 
     @OptIn(ExperimentalMaterial3Api::class)
     PullToRefreshBox(
-        isRefreshing = loading && artists.isEmpty(),
+        isRefreshing = loading,
         onRefresh = { refreshToken += 1 },
         modifier = Modifier.fillMaxSize()
     ) {
