@@ -1,9 +1,11 @@
 package it.vfsfitvnm.innertube.requests
 
 import io.ktor.client.call.body
+import io.ktor.client.request.headers
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import it.vfsfitvnm.innertube.Innertube
+import it.vfsfitvnm.innertube.withCurrentWebClientVersion
 import it.vfsfitvnm.innertube.models.BrowseResponse
 import it.vfsfitvnm.innertube.models.ContinuationResponse
 import it.vfsfitvnm.innertube.models.MusicCarouselShelfRenderer
@@ -17,8 +19,11 @@ import it.vfsfitvnm.innertube.utils.from
 import it.vfsfitvnm.innertube.utils.runCatchingNonCancellable
 
 suspend fun Innertube.playlistPage(body: BrowseBody) = runCatchingNonCancellable {
+    val requestContext = body.context.withCurrentWebClientVersion()
+    val requestBody = body.copy(context = requestContext)
     val response = client.post(browse) {
-        setBody(body)
+        headers { identify(requestContext) }
+        setBody(requestBody)
         mask(
             "contents(twoColumnBrowseResultsRenderer(" +
                 "tabs.tabRenderer.content.sectionListRenderer.contents.musicResponsiveHeaderRenderer" +
@@ -115,8 +120,11 @@ suspend fun Innertube.playlistPage(body: BrowseBody) = runCatchingNonCancellable
 }
 
 suspend fun Innertube.playlistPage(body: ContinuationBody) = runCatchingNonCancellable {
+    val requestContext = body.context.withCurrentWebClientVersion()
+    val requestBody = body.copy(context = requestContext)
     val response = client.post(browse) {
-        setBody(body)
+        headers { identify(requestContext) }
+        setBody(requestBody)
         mask("continuationContents.musicPlaylistShelfContinuation(continuations,contents.$musicResponsiveListItemRendererMask)")
     }.body<ContinuationResponse>()
 
