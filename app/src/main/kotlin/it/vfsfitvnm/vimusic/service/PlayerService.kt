@@ -428,9 +428,9 @@ class PlayerService : InvincibleService(), Player.Listener, PlaybackStatsListene
 
         if (mediaId == null) return
 
-        // Refresh expired YouTube stream URLs before retrying. Calling prepare() alone can
-        // reuse the old signed URL from the resolver ring buffer, so explicitly invalidate it.
-        if (error.errorCode in 2000..2999 && playbackRecoveryAttempts < 4) {
+        // Recover transient network, expired-stream and decoder failures before giving up.
+        // Always invalidate the resolver cache so prepare() cannot reuse an expired signed URL.
+        if (playbackRecoveryAttempts < 3) {
             playbackRecoveryAttempts += 1
             val attempt = playbackRecoveryAttempts
             forceStreamRefresh.add(mediaId)
@@ -439,11 +439,11 @@ class PlayerService : InvincibleService(), Player.Listener, PlaybackStatsListene
                     player.currentMediaItem?.mediaId == mediaId &&
                     player.playbackState == Player.STATE_IDLE
                 ) {
-                    Log.w(TAG, "refreshing stream and retrying playback (attempt $attempt)")
+                    Log.w(TAG, "refreshing stream after playback error ${error.errorCode} (attempt $attempt)")
                     player.prepare()
                     player.play()
                 }
-            }, 1500L * attempt)
+            }, 1200L * attempt)
             return
         }
 
