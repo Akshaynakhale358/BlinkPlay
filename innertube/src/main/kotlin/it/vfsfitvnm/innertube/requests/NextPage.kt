@@ -1,9 +1,11 @@
 package it.vfsfitvnm.innertube.requests
 
 import io.ktor.client.call.body
+import io.ktor.client.request.headers
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import it.vfsfitvnm.innertube.Innertube
+import it.vfsfitvnm.innertube.withCurrentWebClientVersion
 import it.vfsfitvnm.innertube.models.ContinuationResponse
 import it.vfsfitvnm.innertube.models.NextResponse
 import it.vfsfitvnm.innertube.models.bodies.ContinuationBody
@@ -15,8 +17,11 @@ import it.vfsfitvnm.innertube.utils.runCatchingNonCancellable
 
 suspend fun Innertube.nextPage(body: NextBody): Result<Innertube.NextPage>? =
     runCatchingNonCancellable {
+        val requestContext = body.context.withCurrentWebClientVersion()
+        val requestBody = body.copy(context = requestContext)
         val response = client.post(next) {
-            setBody(body)
+            headers { identify(requestContext) }
+            setBody(requestBody)
             mask("contents.singleColumnMusicWatchNextResultsRenderer.tabbedRenderer.watchNextTabbedResultsRenderer.tabs.tabRenderer.content.musicQueueRenderer.content.playlistPanelRenderer(continuations,contents(automixPreviewVideoRenderer,$playlistPanelVideoRendererMask))")
         }.body<NextResponse>()
 
@@ -65,8 +70,11 @@ suspend fun Innertube.nextPage(body: NextBody): Result<Innertube.NextPage>? =
     }
 
 suspend fun Innertube.nextPage(body: ContinuationBody) = runCatchingNonCancellable {
+    val requestContext = body.context.withCurrentWebClientVersion()
+    val requestBody = body.copy(context = requestContext)
     val response = client.post(next) {
-        setBody(body)
+        headers { identify(requestContext) }
+        setBody(requestBody)
         mask("continuationContents.playlistPanelContinuation(continuations,contents.$playlistPanelVideoRendererMask)")
     }.body<ContinuationResponse>()
 
