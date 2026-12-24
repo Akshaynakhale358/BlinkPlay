@@ -1,9 +1,11 @@
 package it.vfsfitvnm.innertube.requests
 
 import io.ktor.client.call.body
+import io.ktor.client.request.headers
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import it.vfsfitvnm.innertube.Innertube
+import it.vfsfitvnm.innertube.withCurrentWebClientVersion
 import it.vfsfitvnm.innertube.models.SearchResponse
 import it.vfsfitvnm.innertube.models.MusicResponsiveListItemRenderer
 import kotlinx.serialization.json.Json
@@ -23,8 +25,11 @@ import it.vfsfitvnm.innertube.utils.runCatchingNonCancellable
  * and still produce an empty list.
  */
 suspend fun Innertube.searchPlaylistPage(body: SearchBody) = runCatchingNonCancellable {
+    val requestContext = body.context.withCurrentWebClientVersion()
+    val requestBody = body.copy(context = requestContext)
     val response = client.post(search) {
-        setBody(body)
+        headers { identify(requestContext) }
+        setBody(requestBody)
         mask(
             "contents.tabbedSearchResultsRenderer(" +
                 "tabs.tabRenderer(" +
@@ -121,8 +126,11 @@ private fun JsonElement.podcastSearchDescendants(): Sequence<JsonElement> = sequ
  * Podcast shows use MPSP browse IDs; they are not ordinary featured playlists.
  */
 suspend fun Innertube.searchPodcastPage(body: SearchBody) = runCatchingNonCancellable {
+    val requestContext = body.context.withCurrentWebClientVersion()
+    val requestBody = body.copy(context = requestContext)
     val raw = client.post(search) {
-        setBody(body)
+        headers { identify(requestContext) }
+        setBody(requestBody)
         mask("*")
     }.body<String>()
     val root = podcastSearchJson.parseToJsonElement(raw)
