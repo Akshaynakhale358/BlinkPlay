@@ -2030,21 +2030,9 @@ private suspend fun fetchPersonalizedSongsForYouFirstPaint(
         }
     }
 
-    // Search and related feeds run together, so the first shelf is not delayed by
-    // a second network round-trip after search has completed.
-    val searchJob = async { fetchSearchOnlyBundle(queries) }
-    val relatedJob = async {
-        seeds.map { seed ->
-            async {
-                runCatching {
-                    Innertube.relatedPage(
-                        NextBody(context = IndiaExploreContext, videoId = seed.id)
-                    )?.getOrNull()?.songs.orEmpty()
-                }.getOrDefault(emptyList())
-            }
-        }.awaitAll().flatten()
-    }
-    val candidates = (searchJob.await() + relatedJob.await())
+    // First paint uses only the direct search response. Related-feed enrichment
+    // is handled by the full recommendation pass after this shelf is visible.
+    val candidates = fetchSearchOnlyBundle(queries)
         .filter { song ->
             songDuplicateIdentity(song) !in listenedIdentities
         }
