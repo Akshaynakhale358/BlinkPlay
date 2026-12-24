@@ -3,8 +3,8 @@ package it.vfsfitvnm.innertube
 import io.ktor.client.call.body
 import io.ktor.client.request.headers
 import io.ktor.client.request.post
-import io.ktor.client.request.headers
 import io.ktor.client.request.setBody
+import it.vfsfitvnm.innertube.models.Context
 import kotlinx.serialization.Serializable
 
 /**
@@ -37,7 +37,7 @@ object VisitorData {
     private suspend fun fetch(): String? {
         val context = Context.DefaultWeb.withCurrentWebClientVersion()
         val response = Innertube.client.post("/youtubei/v1/visitor_id") {
-            headers { Innertube.identify(context) }
+            headers { set("X-YouTube-Client-Version", context.client.clientVersion) }
             setBody(VisitorIdBody(context))
         }.body<VisitorIdResponse>()
 
