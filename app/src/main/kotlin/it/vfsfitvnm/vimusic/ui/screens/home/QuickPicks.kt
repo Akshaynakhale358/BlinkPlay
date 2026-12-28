@@ -521,24 +521,10 @@ fun QuickPicks(
     // Keep MetroList's server-defined home/explore shelf order and titles.
     // Deduplicate across the whole Quick Picks page so the same track is not
     // repeated in multiple feed categories.
-    val metrolistFeedShelves = remember(metrolistHomeSections, uniqueQuickPicksSongs) {
-        val alreadyShown = (
-            uniqueQuickPicksSongs.forYou +
-                uniqueQuickPicksSongs.trending +
-                uniqueQuickPicksSongs.top +
-                uniqueQuickPicksSongs.newReleases +
-                uniqueQuickPicksSongs.discovery.values.flatten() +
-                uniqueQuickPicksSongs.calm.values.flatten() +
-                uniqueQuickPicksSongs.longListen
-            ).map(::songDuplicateIdentity).toMutableSet()
-        metrolistHomeSections.mapNotNull { section ->
-            val title = section.title.trim()
-            if (title.isBlank()) return@mapNotNull null
-            val songs = filterRegularSongDuration(
-                section.items.filterIsInstance<Innertube.SongItem>()
-            ).distinctSongsByIdentity().filter { alreadyShown.add(songDuplicateIdentity(it)) }
-            if (songs.isEmpty()) null else section.title to songs
-        }
+    // Keep every non-empty server-defined category, including song, album,
+    // artist and playlist shelves, in the exact order returned by YouTube Music.
+    val metrolistFeedSections = remember(metrolistHomeSections) {
+        metrolistHomeSections.filter { it.title.isNotBlank() && it.items.isNotEmpty() }
     }
 
     val endPaddingValues = windowInsets.only(WindowInsetsSides.End).asPaddingValues()
@@ -583,265 +569,34 @@ fun QuickPicks(
                 )
         ) {
             if (selectedDiscoveryCategory == null && selectedQuickPicksShelf == null) {
-            QuickPicksSongShelf(
-                title = "SONGS FOR YOU", // Keep this shelf title consistent with the other category headings.
-                songs = uniqueQuickPicksSongs.forYou,
-                onPlay = {
-                    val items = uniqueQuickPicksSongs.forYou.take(15).map(Innertube.SongItem::asMediaItem)
-                    if (items.isNotEmpty()) {
-                        binder?.stopRadio()
-                        binder?.player?.forcePlayFromBeginning(items)
-                    }
-                },
-                onViewAll = {
-                    savedHomeScrollOffset = scrollState.value
-                    restoreHomeScroll = false
-                    selectedQuickPicksShelf = "for_you"
-                },
-                thumbnailSizePx = songThumbnailSizePx,
-                thumbnailSizeDp = songThumbnailSizeDp,
-                itemWidth = itemInHorizontalGridWidth,
-                endPaddingValues = endPaddingValues,
-                verticalList = false,
-                previewLimit = 15,
-                onSongClick = { song ->
-                    val mediaItem = song.asMediaItem
-                    binder?.stopRadio()
-                    binder?.player?.forcePlay(mediaItem)
-                    binder?.setupRadio(NavigationEndpoint.Endpoint.Watch(videoId = mediaItem.mediaId))
-                },
-                onSongLongClick = { song ->
-                    menuState.display {
-                        NonQueuedMediaItemMenu(onDismiss = menuState::hide, mediaItem = song.asMediaItem)
-                    }
+            // Render only the categories and item data returned by YouTube Music's
+            // MetroList-style Home + Explore feeds. No BlinkPlay-maintained shelves.
+            if (metrolistFeedSections.isEmpty()) {
+                ShimmerHost {
+                    repeat(5) { SongItemPlaceholder(thumbnailSizeDp = songThumbnailSizeDp) }
                 }
-            )
-
-            QuickPicksSongShelf(
-                title = "TRENDING SONGS",
-                songs = uniqueQuickPicksSongs.trending,
-                onPlay = { val items = uniqueQuickPicksSongs.trending.take(15).map(Innertube.SongItem::asMediaItem); if (items.isNotEmpty()) { binder?.stopRadio(); binder?.player?.forcePlayFromBeginning(items) } },
-                onViewAll = { savedHomeScrollOffset = scrollState.value; restoreHomeScroll = false; selectedQuickPicksShelf = "trending" },
-                thumbnailSizePx = songThumbnailSizePx,
-                thumbnailSizeDp = songThumbnailSizeDp,
-                itemWidth = itemInHorizontalGridWidth,
-                endPaddingValues = endPaddingValues,
-                verticalList = false,
-                previewLimit = 15,
-                onSongClick = { song ->
-                    val mediaItem = song.asMediaItem
-                    binder?.stopRadio()
-                    binder?.player?.forcePlay(mediaItem)
-                    binder?.setupRadio(NavigationEndpoint.Endpoint.Watch(videoId = mediaItem.mediaId))
-                },
-                onSongLongClick = { song ->
-                    menuState.display {
-                        NonQueuedMediaItemMenu(onDismiss = menuState::hide, mediaItem = song.asMediaItem)
-                    }
-                }
-            )
-
-            QuickPicksSongShelf(
-                title = "TOP SONGS",
-                songs = uniqueQuickPicksSongs.top,
-                onPlay = { val items = uniqueQuickPicksSongs.top.take(15).map(Innertube.SongItem::asMediaItem); if (items.isNotEmpty()) { binder?.stopRadio(); binder?.player?.forcePlayFromBeginning(items) } },
-                onViewAll = { savedHomeScrollOffset = scrollState.value; restoreHomeScroll = false; selectedQuickPicksShelf = "top" },
-                thumbnailSizePx = songThumbnailSizePx,
-                thumbnailSizeDp = songThumbnailSizeDp,
-                itemWidth = itemInHorizontalGridWidth,
-                endPaddingValues = endPaddingValues,
-                verticalList = false,
-                previewLimit = 15,
-                onSongClick = { song ->
-                    val mediaItem = song.asMediaItem
-                    binder?.stopRadio()
-                    binder?.player?.forcePlay(mediaItem)
-                    binder?.setupRadio(NavigationEndpoint.Endpoint.Watch(videoId = mediaItem.mediaId))
-                },
-                onSongLongClick = { song ->
-                    menuState.display {
-                        NonQueuedMediaItemMenu(onDismiss = menuState::hide, mediaItem = song.asMediaItem)
-                    }
-                }
-            )
-
-            QuickPicksSongShelf(
-                title = "NEW RELEASES",
-                songs = uniqueQuickPicksSongs.newReleases,
-                onPlay = { val items = uniqueQuickPicksSongs.newReleases.take(15).map(Innertube.SongItem::asMediaItem); if (items.isNotEmpty()) { binder?.stopRadio(); binder?.player?.forcePlayFromBeginning(items) } },
-                onViewAll = { savedHomeScrollOffset = scrollState.value; restoreHomeScroll = false; selectedQuickPicksShelf = "new" },
-                thumbnailSizePx = songThumbnailSizePx,
-                thumbnailSizeDp = songThumbnailSizeDp,
-                itemWidth = itemInHorizontalGridWidth,
-                endPaddingValues = endPaddingValues,
-                verticalList = false,
-                previewLimit = 15,
-                onSongClick = { song ->
-                    val mediaItem = song.asMediaItem
-                    binder?.stopRadio()
-                    binder?.player?.forcePlay(mediaItem)
-                    binder?.setupRadio(NavigationEndpoint.Endpoint.Watch(videoId = mediaItem.mediaId))
-                },
-                onSongLongClick = { song ->
-                    menuState.display {
-                        NonQueuedMediaItemMenu(onDismiss = menuState::hide, mediaItem = song.asMediaItem)
-                    }
-                }
-            )
-
-
-            // MetroList's actual Home and Explore feed categories.
-            // Render with BlinkPlay's existing five-row song shelf layout.
-            metrolistFeedShelves.forEach { (sectionTitle, sectionSongs) ->
-                QuickPicksSongShelf(
-                    title = sectionTitle.uppercase(),
-                    songs = sectionSongs,
-                    thumbnailSizePx = songThumbnailSizePx,
-                    thumbnailSizeDp = songThumbnailSizeDp,
-                    itemWidth = itemInHorizontalGridWidth,
-                    endPaddingValues = endPaddingValues,
-                    verticalList = false,
-                    previewLimit = 15,
-                    onPlay = {
-                        val items = sectionSongs.take(15).map(Innertube.SongItem::asMediaItem)
-                        if (items.isNotEmpty()) {
-                            binder?.stopRadio()
-                            binder?.player?.forcePlayFromBeginning(items)
-                        }
-                    },
-                    onSongClick = { song ->
-                        val mediaItem = song.asMediaItem
-                        binder?.stopRadio()
-                        binder?.player?.forcePlay(mediaItem)
-                        binder?.setupRadio(NavigationEndpoint.Endpoint.Watch(videoId = mediaItem.mediaId))
-                    },
-                    onSongLongClick = { song ->
-                        menuState.display {
-                            NonQueuedMediaItemMenu(onDismiss = menuState::hide, mediaItem = song.asMediaItem)
-                        }
-                    }
-                )
-            }
-
-            discoveryBundles().forEach { bundle ->
-                BasicText(
-                    text = bundle.title.uppercase(),
-                    style = typography.s.semiBold,
-                    modifier = sectionTextModifier
-                )
-                LazyRow(
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
-                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    lazyRowItems(items = bundle.categories, key = DiscoverySubcategory::key) { category ->
-                        QuickPicksDiscoveryShelf(
-                            category = category,
-                            songs = uniqueQuickPicksSongs.discovery[category.key].orEmpty(),
-                            refreshToken = refreshToken + discoveryDailyToken,
-
-                            onLoadCategory = { requestCategoryLoad(category, refreshToken + discoveryDailyToken) },
-                            isLoading = completedCategoryCycles[category.key] != refreshToken + discoveryDailyToken,
-                            onRetryCategory = {
-                                requestedCategoryCycles = requestedCategoryCycles - category.key
-                                completedCategoryCycles = completedCategoryCycles - category.key
-                                requestCategoryLoad(category, refreshToken + discoveryDailyToken)
-                            },
-                            onSongClick = { song ->
-                                val mediaItem = song.asMediaItem
-                                binder?.stopRadio()
-                                binder?.player?.forcePlay(mediaItem)
-                                binder?.setupRadio(NavigationEndpoint.Endpoint.Watch(videoId = mediaItem.mediaId))
-                            },
-                            onViewAll = { savedHomeScrollOffset = scrollState.value; restoreHomeScroll = false; selectedDiscoveryCategory = category },
-                            onPlayBundle = {
-                                val bundleMediaItems = (uniqueQuickPicksSongs.discovery[category.key] ?: uniqueQuickPicksSongs.calm[category.key]).orEmpty()
-                                    .map(Innertube.SongItem::asMediaItem)
-                                if (bundleMediaItems.isNotEmpty()) {
-                                    binder?.stopRadio()
-                                    binder?.player?.forcePlayFromBeginning(bundleMediaItems)
-                                }
-                            },
-                            onSongLongClick = { song ->
-                                menuState.display {
-                                    NonQueuedMediaItemMenu(onDismiss = menuState::hide, mediaItem = song.asMediaItem)
-                                }
-                            }
-                        )
-                    }
-                }
-            }
-
-            BasicText(
-                text = "CALM",
-                style = typography.s.semiBold,
-                modifier = sectionTextModifier
-            )
-            LazyRow(
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
-                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                lazyRowItems(items = calmMusicCategories(), key = DiscoverySubcategory::key) { category ->
-                    QuickPicksDiscoveryShelf(
-                        category = category,
-                        songs = uniqueQuickPicksSongs.calm[category.key].orEmpty(),
-                        refreshToken = refreshToken + discoveryDailyToken,
-
-                        onLoadCategory = { requestCategoryLoad(category, refreshToken + discoveryDailyToken) },
-                            isLoading = completedCategoryCycles[category.key] != refreshToken + discoveryDailyToken,
-                        onRetryCategory = {
-                            requestedCategoryCycles = requestedCategoryCycles - category.key
-                            completedCategoryCycles = completedCategoryCycles - category.key
-                            requestCategoryLoad(category, refreshToken + discoveryDailyToken)
-                        },
+            } else {
+                metrolistFeedSections.forEach { section ->
+                    QuickPicksMetroListShelf(
+                        section = section,
+                        thumbnailSizeDp = songThumbnailSizeDp,
                         onSongClick = { song ->
                             val mediaItem = song.asMediaItem
                             binder?.stopRadio()
                             binder?.player?.forcePlay(mediaItem)
                             binder?.setupRadio(NavigationEndpoint.Endpoint.Watch(videoId = mediaItem.mediaId))
                         },
-                        onViewAll = { savedHomeScrollOffset = scrollState.value; restoreHomeScroll = false; selectedDiscoveryCategory = category },
-                        onPlayBundle = {
-                            val mediaItems = uniqueQuickPicksSongs.calm[category.key].orEmpty()
-                                .map(Innertube.SongItem::asMediaItem)
-                            if (mediaItems.isNotEmpty()) {
-                                binder?.stopRadio()
-                                binder?.player?.forcePlayFromBeginning(mediaItems)
-                            }
-                        },
                         onSongLongClick = { song ->
                             menuState.display {
                                 NonQueuedMediaItemMenu(onDismiss = menuState::hide, mediaItem = song.asMediaItem)
                             }
-                        }
+                        },
+                        onAlbumClick = onAlbumClick,
+                        onArtistClick = onArtistClick,
+                        onPlaylistClick = onPlaylistClick
                     )
                 }
             }
-
-
-            QuickPicksSongShelf(
-                title = "LONG LISTEN",
-                songs = uniqueQuickPicksSongs.longListen,
-                thumbnailSizePx = songThumbnailSizePx,
-                thumbnailSizeDp = songThumbnailSizeDp,
-                itemWidth = itemInHorizontalGridWidth,
-                endPaddingValues = endPaddingValues,
-                verticalList = false,
-                previewLimit = 15,
-                regularDurationOnly = false,
-                onPlay = { val items = uniqueQuickPicksSongs.longListen.take(15).map(Innertube.SongItem::asMediaItem); if (items.isNotEmpty()) { binder?.stopRadio(); binder?.player?.forcePlayFromBeginning(items) } },
-                onViewAll = { savedHomeScrollOffset = scrollState.value; restoreHomeScroll = false; selectedQuickPicksShelf = "long_listen" },
-                onSongClick = { song ->
-                    val mediaItem = song.asMediaItem
-                    binder?.stopRadio()
-                    binder?.player?.forcePlay(mediaItem)
-                    binder?.setupRadio(NavigationEndpoint.Endpoint.Watch(videoId = mediaItem.mediaId))
-                },
-                onSongLongClick = { song ->
-                    menuState.display { NonQueuedMediaItemMenu(onDismiss = menuState::hide, mediaItem = song.asMediaItem) }
-                }
-            )
 
             } else if (selectedQuickPicksShelf != null) {
                 val shelfKey = selectedQuickPicksShelf!!
@@ -922,29 +677,7 @@ fun QuickPicks(
                 modifier = Modifier.padding(endPaddingValues),
                 titleScale = 1.404f
             )
-            val fixedSubheading = when {
-                selectedQuickPicksShelf != null -> when (selectedQuickPicksShelf) {
-                    "for_you" -> "Songs for You"
-                    "trending" -> "Trending Songs"
-                    "top" -> "Top Songs"
-                    "new" -> "New Releases"
-                    else -> "Long Listen"
-                }
-                selectedDiscoveryCategory != null -> selectedDiscoveryCategory!!.title.replaceFirstChar { it.uppercase() }
-                else -> null
-            }
-            if (fixedSubheading != null) {
-                BasicText(
-                    text = fixedSubheading,
-                    style = typography.m.semiBold.copy(fontSize = typography.s.fontSize, textAlign = TextAlign.End),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp)
-                )
-                BasicText(
-                    text = "All Songs",
-                    style = typography.s.semiBold.copy(fontSize = typography.xxl.fontSize * 0.5616f, textAlign = TextAlign.End),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp)
-                )
-            }
+
         }
 
         if (showScrollToTop) {
@@ -963,6 +696,91 @@ fun QuickPicks(
 
 
 
+
+@Composable
+private fun QuickPicksMetroListShelf(
+    section: MusicBrowseSection,
+    thumbnailSizeDp: androidx.compose.ui.unit.Dp,
+    onSongClick: (Innertube.SongItem) -> Unit,
+    onSongLongClick: (Innertube.SongItem) -> Unit,
+    onAlbumClick: (String) -> Unit,
+    onArtistClick: (String) -> Unit,
+    onPlaylistClick: (String) -> Unit
+) {
+    val (_, typography) = LocalAppearance.current
+    BasicText(
+        text = section.title.uppercase(),
+        style = typography.s.semiBold.copy(color = Color.White),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 24.dp, bottom = 8.dp)
+    )
+    LazyRow(
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        lazyRowItems(items = section.items, key = { it.key }) { item ->
+            when (item) {
+                is Innertube.SongItem -> SongItem(
+                    song = item,
+                    thumbnailSizePx = thumbnailSizeDp.px,
+                    thumbnailSizeDp = thumbnailSizeDp,
+                    modifier = Modifier.width(260.dp).combinedClickable(
+                        onClick = { onSongClick(item) },
+                        onLongClick = { onSongLongClick(item) }
+                    )
+                )
+                is Innertube.AlbumItem,
+                is Innertube.ArtistItem,
+                is Innertube.PlaylistItem -> {
+                    val title = when (item) {
+                        is Innertube.AlbumItem -> item.info?.name
+                        is Innertube.ArtistItem -> item.info?.name
+                        is Innertube.PlaylistItem -> item.info?.name
+                        else -> null
+                    }.orEmpty()
+                    val subtitle = when (item) {
+                        is Innertube.AlbumItem -> item.authors.orEmpty().joinToString { it.name.orEmpty() }
+                        is Innertube.ArtistItem -> item.subscribersCountText.orEmpty()
+                        is Innertube.PlaylistItem -> item.channel?.name.orEmpty()
+                        else -> ""
+                    }
+                    Column(
+                        modifier = Modifier.width(148.dp).clickable {
+                            when (item) {
+                                is Innertube.AlbumItem -> item.info?.endpoint?.browseId?.let(onAlbumClick)
+                                is Innertube.ArtistItem -> item.info?.endpoint?.browseId?.let(onArtistClick)
+                                is Innertube.PlaylistItem -> item.info?.endpoint?.browseId?.let(onPlaylistClick)
+                                else -> Unit
+                            }
+                        }
+                    ) {
+                        AsyncImage(
+                            model = item.thumbnail?.size(320),
+                            contentDescription = title,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.size(148.dp).clip(RoundedCornerShape(14.dp))
+                        )
+                        BasicText(
+                            text = title,
+                            style = typography.s.semiBold.copy(color = Color.White),
+                            modifier = Modifier.fillMaxWidth().padding(top = 7.dp),
+                            maxLines = 2
+                        )
+                        if (subtitle.isNotBlank()) {
+                            BasicText(
+                                text = subtitle,
+                                style = typography.xs.secondary,
+                                modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+                else -> Unit
+            }
+        }
+    }
+}
 
 @Composable
 private fun QuickPicksSimpleSongRail(
