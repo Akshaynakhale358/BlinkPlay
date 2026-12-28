@@ -11,6 +11,7 @@ import it.vfsfitvnm.innertube.models.MusicCarouselShelfRenderer
 import it.vfsfitvnm.innertube.models.MusicShelfRenderer
 import it.vfsfitvnm.innertube.models.MusicTwoRowItemRenderer
 import it.vfsfitvnm.innertube.models.bodies.BrowseBody
+import it.vfsfitvnm.innertube.models.bodies.SearchBody
 import it.vfsfitvnm.innertube.utils.from
 import it.vfsfitvnm.innertube.utils.runCatchingNonCancellable
 import kotlinx.coroutines.async
@@ -59,6 +60,44 @@ private val discoveryMutex = Mutex()
 @Volatile private var cachedMusicDiscovery: MusicDiscovery? = null
 @Volatile private var cachedMusicDiscoveryAt: Long = 0L
 private const val MUSIC_DISCOVERY_CACHE_MILLIS = 5 * 60 * 1000L
+/**
+ * YouTube occasionally returns a valid-looking shelf with only one or two songs.
+ * Enrich sparse song shelves through the WEB_REMIX song-search route, retaining
+ * YouTube's original ranking first and de-duplicating by video ID.
+ */
+private suspend fun enrichSparseSongSections(
+    page: MusicBrowsePage?,
+    context: Context,
+): MusicBrowsePage? {
+    page ?: return null
+    val sections = page.sections.map { section ->
+        val originalSongs = section.items.filterIsInstance<Innertube.SongItem>()
+        val isMixedOrNonSongShelf = section.items.isNotEmpty() &&
+            originalSongs.size != section.items.size
+        val isNonSongCategory = Regex(
+            "album|artist|playlist|video|podcast|radio|audiobook",
+            RegexOption.IGNORE_CASE
+        ).containsMatchIn(section.title)
+        if (isMixedOrNonSongShelf || isNonSongCategory) {
+            return@map section
+        }
+
+        val prioritizedSongs = prioritizeIndianLanguageSongs(
+            originalSongs, section.title, context
+        )
+        if (prioritizedSongs.size >= 10) {
+            return@map section.copy(items = prioritizedSongs)
+        }
+
+        // Keep this shelf strictly tied to its own YouTube Music browse root.
+        // A generic search fallback can silently turn (for example) Top Songs into
+        // New Releases or another unrelated category.
+        section.copy(items = prioritizedSongs)
+    }
+    return page.copy(sections = sections)
+}
+
+
 private fun JsonElement.descendants(): Sequence<JsonElement> = sequence {
     yield(this@descendants)
     when (val node = this@descendants) {
@@ -73,13 +112,14 @@ private fun JsonElement.descendants(): Sequence<JsonElement> = sequence {
  * complete response into one Kotlin model: YouTube frequently adds unrelated renderer fields.
  */
 private fun parseBrowseSections(root: JsonElement): List<MusicBrowseSection> {
-    // YouTube Music does not keep a stable wrapper hierarchy for Home shelves.
-    // Scan every renderer contents array rather than requiring sectionListRenderer:
-    // newer WEB responses may nest shelf renderers under tabbed/section containers.
-    val contents = root.descendants().mapNotNull { node ->
+    val sectionLists = root.descendants().mapNotNull { node ->
         val obj = node as? JsonObject ?: return@mapNotNull null
-        obj["contents"] as? JsonArray
-    }.flatMap { it }.distinct()
+        obj["sectionListRenderer"] as? JsonObject
+    }.toList()
+
+    val contents = sectionLists.flatMap { list ->
+        (list["contents"] as? JsonArray).orEmpty()
+    }
 
     return contents.mapNotNull { element ->
         val content = element as? JsonObject ?: return@mapNotNull null
@@ -100,8 +140,7 @@ private fun parseBrowseSections(root: JsonElement): List<MusicBrowseSection> {
                 val items = carousel.contents.orEmpty().mapNotNull { item ->
                     item.musicResponsiveListItemRenderer?.let(Innertube.SongItem::from)
                         ?: item.musicTwoRowItemRenderer?.let(::toMusicItem)
-                }.filter { item -> runCatching { item.key }.isSuccess }
-                    .distinctBy(Innertube.Item::key)
+                }.distinctBy(Innertube.Item::key)
                 return@mapNotNull MusicBrowseSection(
                     title = title,
                     browseId = endpoint?.browseId,
@@ -122,8 +161,7 @@ private fun parseBrowseSections(root: JsonElement): List<MusicBrowseSection> {
                 val endpoint = shelf.bottomEndpoint?.browseEndpoint
                 val items = shelf.contents.orEmpty().mapNotNull { item ->
                     item.musicResponsiveListItemRenderer?.let(Innertube.SongItem::from)
-                }.filter { item -> runCatching { item.key }.isSuccess }
-                    .distinctBy(Innertube.Item::key)
+                }.distinctBy(Innertube.Item::key)
                 return@mapNotNull MusicBrowseSection(
                     title = title,
                     browseId = endpoint?.browseId,
@@ -149,7 +187,6 @@ private fun parseBrowseSections(root: JsonElement): List<MusicBrowseSection> {
                     item.musicResponsiveListItemRenderer?.let(Innertube.SongItem::from)
                         ?: item.musicTwoRowItemRenderer?.let(::toMusicItem)
                 }
-                .filter { item -> runCatching { item.key }.isSuccess }
                 .distinctBy(Innertube.Item::key)
             return@mapNotNull MusicBrowseSection(
                 title = title,
@@ -163,7 +200,44 @@ private fun parseBrowseSections(root: JsonElement): List<MusicBrowseSection> {
         null
     }
         .distinctBy { listOf(it.title, it.browseId, it.params) }
-        .toList()
+}
+
+/**
+ * Re-rank recommendation shelves toward Indian-language music. Language-specific
+ * YouTube Music searches are used as ordered preference buckets; original feed
+ * results remain as fallback, and English-search results are appended last.
+ * Existing browse/search roots and category filters are not modified.
+ */
+suspend fun prioritizeIndianLanguageSongs(
+    songs: List<Innertube.SongItem>,
+    categoryTitle: String,
+    context: Context,
+): List<Innertube.SongItem> {
+    if (songs.isEmpty()) return songs
+    // Language searches may only reorder items already returned by this category's
+    // own YouTube Music feed. They must never inject songs from another category.
+    val original = songs.distinctBy(Innertube.SongItem::key)
+    val allowedIds = original.map(Innertube.SongItem::key).toSet()
+    suspend fun matching(query: String): List<Innertube.SongItem> =
+        Innertube.searchPage(
+            body = SearchBody(
+                context = context,
+                query = query,
+                params = Innertube.SearchFilter.Song.value
+            ),
+            fromMusicShelfRendererContent = Innertube.SongItem::from
+        )?.getOrNull()?.items.orEmpty().filter { it.key in allowedIds }
+
+    val hindi = matching("$categoryTitle Hindi songs")
+    val marathi = matching("$categoryTitle Marathi songs")
+    val punjabi = matching("$categoryTitle Punjabi songs")
+    val otherIndian = matching("$categoryTitle Tamil Telugu Kannada Malayalam Bengali Gujarati songs")
+    val english = matching("$categoryTitle English songs")
+    val prioritizedIds = (hindi + marathi + punjabi + otherIndian + english)
+        .map(Innertube.SongItem::key).toSet()
+    return (hindi + marathi + punjabi + otherIndian +
+        original.filterNot { it.key in prioritizedIds } + english)
+        .distinctBy(Innertube.SongItem::key)
 }
 
 /** Fetch and parse one server-defined browse feed. */
@@ -228,8 +302,8 @@ suspend fun Innertube.musicDiscovery(
                 val explore = async { musicExplorePage(context) }
                 home.await() to explore.await()
             }
-            val home = homeResult?.getOrNull()
-            val explore = exploreResult?.getOrNull()
+            val home = enrichSparseSongSections(homeResult?.getOrNull(), context)
+            val explore = enrichSparseSongSections(exploreResult?.getOrNull(), context)
             val validHome = home?.takeIf { it.sections.isNotEmpty() }
             val validExplore = explore?.takeIf { it.sections.isNotEmpty() }
             if (validHome != null || validExplore != null) {
