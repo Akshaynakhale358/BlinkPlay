@@ -70,16 +70,17 @@ import androidx.compose.runtime.mutableIntStateOf
 private data class HomeSongCategory(val name: String, val query: String)
 
 private val homeSongCategories = listOf(
-    HomeSongCategory("Workout", "gym workout running fitness motivation high energy songs"),
-    HomeSongCategory("Feel Good", "happy uplifting positive feel good mood songs"),
-    HomeSongCategory("Romance", "romantic love songs Bollywood romance"),
-    HomeSongCategory("Energetic", "fast beat high energy energetic dance songs"),
-    HomeSongCategory("Relax", "calm relaxing chill soft acoustic songs"),
-    HomeSongCategory("Commute", "road trip driving travel commute music songs"),
-    HomeSongCategory("Sad", "sad heartbreak emotional melancholy songs"),
-    HomeSongCategory("Focus", "study focus concentration instrumental background music"),
-    HomeSongCategory("Sleep", "sleep peaceful soft ambient lullaby music"),
-    HomeSongCategory("Party", "party dance celebration upbeat hit songs")
+    // MetroList mood order, rendered with BlinkPlay's existing category-card UI.
+    HomeSongCategory("Workout", "workout gym training running fitness high energy music"),
+    HomeSongCategory("Feel Good", "feel good happy uplifting positive mood songs"),
+    HomeSongCategory("Energetic", "energetic high energy upbeat fast tempo dance songs"),
+    HomeSongCategory("Relax", "relax calm chill peaceful soft acoustic music"),
+    HomeSongCategory("Romance", "romantic love relationship slow love songs"),
+    HomeSongCategory("Sad", "sad emotional heartbreak melancholy songs"),
+    HomeSongCategory("Party", "party dance celebration upbeat club songs"),
+    HomeSongCategory("Commute", "commute driving road trip travel music"),
+    HomeSongCategory("Sleep", "sleep peaceful ambient lullaby soft music"),
+    HomeSongCategory("Focus", "focus concentration study work instrumental music")
 )
 
 private fun homeSongsDailySeed(): Int {
