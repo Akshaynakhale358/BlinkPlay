@@ -163,6 +163,7 @@ private fun parseBrowseSections(root: JsonElement): List<MusicBrowseSection> {
         null
     }
         .distinctBy { listOf(it.title, it.browseId, it.params) }
+        .toList()
 }
 
 /** Fetch and parse one server-defined browse feed. */
