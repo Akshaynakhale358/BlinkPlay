@@ -174,10 +174,9 @@ fun QuickPicks(
     // are declared so Compose captures valid state references.
     val lifecycleOwner = LocalLifecycleOwner.current
     val retryEmptyHomeOnStart by rememberUpdatedState {
-        val hasPrimaryContent = songsForYou.isNotEmpty() ||
-            trendingSongs.isNotEmpty() || topSongs.isNotEmpty() ||
-            newReleases.isNotEmpty() || longListenSongs.isNotEmpty()
-        if (!isLoadingSongsForYou && !isRefreshing && !hasPrimaryContent) {
+        // The legacy BlinkPlay shelves are no longer loaded on this screen.
+        // Revalidate based on the actual MetroList feed state instead.
+        if (metrolistHomeSections.isEmpty() && !isRefreshing) {
             completedRefreshTasks = emptySet()
             isRefreshing = true
             refreshToken += 1
@@ -228,12 +227,19 @@ fun QuickPicks(
     // Keep the last good sections visible if one refresh fails.
     LaunchedEffect(refreshToken, discoveryDailyToken) {
         try {
-            val freshSections = withContext(Dispatchers.IO) {
-                runCatching {
-                    Innertube.musicDiscovery(
-                        forceRefresh = refreshToken > 0 || discoveryDailyToken > 0
-                    )?.getOrNull()?.sections.orEmpty()
-                }.getOrDefault(emptyList())
+            var freshSections: List<MusicBrowseSection> = emptyList()
+            // A transient YouTube Music failure must not leave Quick Picks on a
+            // permanent shimmer. Retry the live Home + Explore feed before giving up.
+            for (attempt in 0 until 3) {
+                freshSections = withContext(Dispatchers.IO) {
+                    runCatching {
+                        Innertube.musicDiscovery(
+                            forceRefresh = attempt > 0 || refreshToken > 0 || discoveryDailyToken > 0
+                        )?.getOrNull()?.sections.orEmpty()
+                    }.getOrDefault(emptyList())
+                }
+                if (freshSections.any { it.title.isNotBlank() && it.items.isNotEmpty() }) break
+                if (attempt < 2) delay(1_000L * (attempt + 1))
             }
             if (freshSections.isNotEmpty()) {
                 metrolistHomeSections = freshSections
