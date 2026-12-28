@@ -140,7 +140,8 @@ private fun parseBrowseSections(root: JsonElement): List<MusicBrowseSection> {
                 val items = carousel.contents.orEmpty().mapNotNull { item ->
                     item.musicResponsiveListItemRenderer?.let(Innertube.SongItem::from)
                         ?: item.musicTwoRowItemRenderer?.let(::toMusicItem)
-                }.distinctBy(Innertube.Item::key)
+                }.filter { item -> runCatching { item.key }.isSuccess }
+                    .distinctBy(Innertube.Item::key)
                 return@mapNotNull MusicBrowseSection(
                     title = title,
                     browseId = endpoint?.browseId,
@@ -161,7 +162,8 @@ private fun parseBrowseSections(root: JsonElement): List<MusicBrowseSection> {
                 val endpoint = shelf.bottomEndpoint?.browseEndpoint
                 val items = shelf.contents.orEmpty().mapNotNull { item ->
                     item.musicResponsiveListItemRenderer?.let(Innertube.SongItem::from)
-                }.distinctBy(Innertube.Item::key)
+                }.filter { item -> runCatching { item.key }.isSuccess }
+                    .distinctBy(Innertube.Item::key)
                 return@mapNotNull MusicBrowseSection(
                     title = title,
                     browseId = endpoint?.browseId,
@@ -187,6 +189,7 @@ private fun parseBrowseSections(root: JsonElement): List<MusicBrowseSection> {
                     item.musicResponsiveListItemRenderer?.let(Innertube.SongItem::from)
                         ?: item.musicTwoRowItemRenderer?.let(::toMusicItem)
                 }
+                .filter { item -> runCatching { item.key }.isSuccess }
                 .distinctBy(Innertube.Item::key)
             return@mapNotNull MusicBrowseSection(
                 title = title,
