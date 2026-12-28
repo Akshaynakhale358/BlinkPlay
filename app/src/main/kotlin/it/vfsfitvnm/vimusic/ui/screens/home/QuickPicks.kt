@@ -75,6 +75,7 @@ import it.vfsfitvnm.innertube.requests.searchPage
 import it.vfsfitvnm.innertube.requests.playlistPage
 import it.vfsfitvnm.innertube.requests.relatedPage
 import it.vfsfitvnm.innertube.requests.musicDiscovery
+import it.vfsfitvnm.innertube.requests.MusicBrowseSection
 import it.vfsfitvnm.innertube.requests.musicHomePage
 import it.vfsfitvnm.innertube.requests.musicExplorePage
 import it.vfsfitvnm.innertube.requests.browseSection
@@ -166,6 +167,7 @@ fun QuickPicks(
     var pendingShelfLoad by remember { mutableStateOf<String?>(null) }
     var loadingShelfKeys by remember { mutableStateOf(setOf<String>()) }
     var shelfBatchIndexes by remember { mutableStateOf(emptyMap<String, Int>()) }
+    var metrolistHomeSections by remember { mutableStateOf<List<MusicBrowseSection>>(emptyList()) }
 
     // MetroList-style lifecycle revalidation: retry an empty home once when
     // the app returns to foreground. Keep this effect after all shelf states
@@ -218,6 +220,22 @@ fun QuickPicks(
             isLoadingMoreDiscovery = false
             pendingShelfLoad = null
             shelfBatchIndexes = emptyMap()
+        }
+    }
+
+    // Load MetroList's live YouTube Music Home + Explore shelves. These titles and
+    // destinations come from the upstream feed instead of a BlinkPlay-maintained list.
+    // Keep the last good sections visible if one refresh fails.
+    LaunchedEffect(refreshToken, discoveryDailyToken) {
+        val freshSections = withContext(Dispatchers.IO) {
+            runCatching {
+                Innertube.musicDiscovery(
+                    forceRefresh = refreshToken > 0 || discoveryDailyToken > 0
+                )?.getOrNull()?.sections.orEmpty()
+            }.getOrDefault(emptyList())
+        }
+        if (freshSections.isNotEmpty()) {
+            metrolistHomeSections = freshSections
         }
     }
 
@@ -500,6 +518,29 @@ fun QuickPicks(
         )
     }
 
+    // Keep MetroList's server-defined home/explore shelf order and titles.
+    // Deduplicate across the whole Quick Picks page so the same track is not
+    // repeated in multiple feed categories.
+    val metrolistFeedShelves = remember(metrolistHomeSections, uniqueQuickPicksSongs) {
+        val alreadyShown = (
+            uniqueQuickPicksSongs.forYou +
+                uniqueQuickPicksSongs.trending +
+                uniqueQuickPicksSongs.top +
+                uniqueQuickPicksSongs.newReleases +
+                uniqueQuickPicksSongs.discovery.values.flatten() +
+                uniqueQuickPicksSongs.calm.values.flatten() +
+                uniqueQuickPicksSongs.longListen
+            ).map(::songDuplicateIdentity).toMutableSet()
+        metrolistHomeSections.mapNotNull { section ->
+            val title = section.title.trim()
+            if (title.isBlank()) return@mapNotNull null
+            val songs = filterRegularSongDuration(
+                section.items.filterIsInstance<Innertube.SongItem>()
+            ).distinctSongsByIdentity().filter { alreadyShown.add(songDuplicateIdentity(it)) }
+            if (songs.isEmpty()) null else section.title to songs
+        }
+    }
+
     val endPaddingValues = windowInsets.only(WindowInsetsSides.End).asPaddingValues()
 
     val sectionTextModifier = Modifier
@@ -648,6 +689,39 @@ fun QuickPicks(
                 }
             )
 
+
+            // MetroList's actual Home and Explore feed categories.
+            // Render with BlinkPlay's existing five-row song shelf layout.
+            metrolistFeedShelves.forEach { (sectionTitle, sectionSongs) ->
+                QuickPicksSongShelf(
+                    title = sectionTitle.uppercase(),
+                    songs = sectionSongs,
+                    thumbnailSizePx = songThumbnailSizePx,
+                    thumbnailSizeDp = songThumbnailSizeDp,
+                    itemWidth = itemInHorizontalGridWidth,
+                    endPaddingValues = endPaddingValues,
+                    verticalList = false,
+                    previewLimit = 15,
+                    onPlay = {
+                        val items = sectionSongs.take(15).map(Innertube.SongItem::asMediaItem)
+                        if (items.isNotEmpty()) {
+                            binder?.stopRadio()
+                            binder?.player?.forcePlayFromBeginning(items)
+                        }
+                    },
+                    onSongClick = { song ->
+                        val mediaItem = song.asMediaItem
+                        binder?.stopRadio()
+                        binder?.player?.forcePlay(mediaItem)
+                        binder?.setupRadio(NavigationEndpoint.Endpoint.Watch(videoId = mediaItem.mediaId))
+                    },
+                    onSongLongClick = { song ->
+                        menuState.display {
+                            NonQueuedMediaItemMenu(onDismiss = menuState::hide, mediaItem = song.asMediaItem)
+                        }
+                    }
+                )
+            }
 
             discoveryBundles().forEach { bundle ->
                 BasicText(
