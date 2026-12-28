@@ -55,11 +55,12 @@ import it.vfsfitvnm.vimusic.ui.styling.LocalAppearance
 import it.vfsfitvnm.vimusic.ui.styling.px
 import it.vfsfitvnm.vimusic.utils.asMediaItem
 import it.vfsfitvnm.vimusic.utils.forcePlay
+import it.vfsfitvnm.vimusic.utils.semiBold
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class, ExperimentalAnimationApi::class)
 @Composable
 fun QuickPicks(
     homeResetKey: Int = 0,
@@ -71,7 +72,6 @@ fun QuickPicks(
     val (colorPalette, typography) = LocalAppearance.current
     val binder = LocalPlayerServiceBinder.current
     val menuState = LocalMenuState.current
-    val windowInsets = LocalPlayerAwareWindowInsets.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val listState = rememberLazyListState()
 
@@ -95,7 +95,7 @@ fun QuickPicks(
             val result = withContext(Dispatchers.IO) {
                 Innertube.musicHomePage()
             }
-            val freshSections = result.getOrNull()?.sections
+            val freshSections = result?.getOrNull()?.sections
                 .orEmpty()
                 .filter { section -> section.title.isNotBlank() && section.items.isNotEmpty() }
 
@@ -105,7 +105,7 @@ fun QuickPicks(
                 break
             }
 
-            latestError = result.exceptionOrNull()?.localizedMessage
+            latestError = result?.exceptionOrNull()?.localizedMessage
                 ?.takeIf(String::isNotBlank)
                 ?: "YouTube Music Home returned no sections."
             if (attempt < 2) delay(1_200L * (attempt + 1))
@@ -133,13 +133,6 @@ fun QuickPicks(
 
     val songThumbnailSizeDp = Dimensions.thumbnails.song
     val songThumbnailSizePx = songThumbnailSizeDp.px
-    val endPadding = windowInsets
-        .only(androidx.compose.foundation.layout.WindowInsetsSides.End)
-        .asPaddingValues()
-    val bottomPadding = windowInsets
-        .only(androidx.compose.foundation.layout.WindowInsetsSides.Bottom)
-        .asPaddingValues()
-
     PullToRefreshBox(
         isRefreshing = isRefreshing,
         onRefresh = {
@@ -152,7 +145,7 @@ fun QuickPicks(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 top = 124.dp,
-                bottom = bottomPadding.calculateBottomPadding() + 24.dp
+                bottom = 24.dp
             ),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
@@ -218,7 +211,7 @@ fun QuickPicks(
         ) {
             Header(
                 title = "Quick Picks",
-                modifier = Modifier.padding(endPadding),
+                modifier = Modifier,
                 titleScale = 1.404f
             )
         }
