@@ -37,6 +37,11 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -139,6 +144,27 @@ fun QuickPicks(
         if (completed.containsAll(setOf("long_listen", "songs"))) {
             isRefreshing = false
         }
+    }
+
+    // MetroList-style lifecycle revalidation: if the first home request failed
+    // and left every primary shelf empty, retry once when the app returns to foreground.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val retryEmptyHomeOnStart by rememberUpdatedState {
+        val hasPrimaryContent = songsForYou.isNotEmpty() ||
+            trendingSongs.isNotEmpty() || topSongs.isNotEmpty() ||
+            newReleases.isNotEmpty() || longListenSongs.isNotEmpty()
+        if (!isLoadingSongsForYou && !isRefreshing && !hasPrimaryContent) {
+            completedRefreshTasks = emptySet()
+            isRefreshing = true
+            refreshToken += 1
+        }
+    }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_START) retryEmptyHomeOnStart()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     var songsForYou by remember { mutableStateOf<List<Innertube.SongItem>>(emptyList()) }
     var isLoadingSongsForYou by remember { mutableStateOf(true) }
