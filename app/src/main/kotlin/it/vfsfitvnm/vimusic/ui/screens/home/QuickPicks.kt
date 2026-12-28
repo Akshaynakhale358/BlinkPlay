@@ -146,26 +146,6 @@ fun QuickPicks(
         }
     }
 
-    // MetroList-style lifecycle revalidation: if the first home request failed
-    // and left every primary shelf empty, retry once when the app returns to foreground.
-    val lifecycleOwner = LocalLifecycleOwner.current
-    val retryEmptyHomeOnStart by rememberUpdatedState {
-        val hasPrimaryContent = songsForYou.isNotEmpty() ||
-            trendingSongs.isNotEmpty() || topSongs.isNotEmpty() ||
-            newReleases.isNotEmpty() || longListenSongs.isNotEmpty()
-        if (!isLoadingSongsForYou && !isRefreshing && !hasPrimaryContent) {
-            completedRefreshTasks = emptySet()
-            isRefreshing = true
-            refreshToken += 1
-        }
-    }
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_START) retryEmptyHomeOnStart()
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
     var songsForYou by remember { mutableStateOf<List<Innertube.SongItem>>(emptyList()) }
     var isLoadingSongsForYou by remember { mutableStateOf(true) }
     var trendingSongs by remember { mutableStateOf<List<Innertube.SongItem>>(emptyList()) }
@@ -186,6 +166,28 @@ fun QuickPicks(
     var pendingShelfLoad by remember { mutableStateOf<String?>(null) }
     var loadingShelfKeys by remember { mutableStateOf(setOf<String>()) }
     var shelfBatchIndexes by remember { mutableStateOf(emptyMap<String, Int>()) }
+
+    // MetroList-style lifecycle revalidation: retry an empty home once when
+    // the app returns to foreground. Keep this effect after all shelf states
+    // are declared so Compose captures valid state references.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val retryEmptyHomeOnStart by rememberUpdatedState {
+        val hasPrimaryContent = songsForYou.isNotEmpty() ||
+            trendingSongs.isNotEmpty() || topSongs.isNotEmpty() ||
+            newReleases.isNotEmpty() || longListenSongs.isNotEmpty()
+        if (!isLoadingSongsForYou && !isRefreshing && !hasPrimaryContent) {
+            completedRefreshTasks = emptySet()
+            isRefreshing = true
+            refreshToken += 1
+        }
+    }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_START) retryEmptyHomeOnStart()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     var discoveryDailyToken by remember { mutableIntStateOf(0) }
 
