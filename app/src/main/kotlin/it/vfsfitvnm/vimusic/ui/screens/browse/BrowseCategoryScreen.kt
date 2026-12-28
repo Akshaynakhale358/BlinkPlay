@@ -32,7 +32,6 @@ import it.vfsfitvnm.innertube.models.bodies.SearchBody
 import it.vfsfitvnm.innertube.requests.MusicBrowsePage
 import it.vfsfitvnm.innertube.requests.MusicBrowseSection
 import it.vfsfitvnm.innertube.requests.browsePage
-import it.vfsfitvnm.innertube.requests.prioritizeIndianLanguageSongs
 import it.vfsfitvnm.innertube.requests.searchPage
 import it.vfsfitvnm.innertube.utils.from
 import it.vfsfitvnm.vimusic.LocalPlayerAwareWindowInsets
@@ -82,19 +81,7 @@ fun BrowseCategoryScreen(
         // Category pages stay bound to their own browseId/params response.
         // Do not append generic search results that can belong to a different category.
 
-        loadedPage = loadedPage?.let { musicPage ->
-            val orderedSections = musicPage.sections.map { section ->
-                val songItems = section.items.filterIsInstance<Innertube.SongItem>()
-                if (songItems.isNotEmpty() && songItems.size == section.items.size) {
-                    section.copy(
-                        items = prioritizeIndianLanguageSongs(
-                            songItems, section.title, context
-                        )
-                    )
-                } else section
-            }
-            musicPage.copy(sections = personalizeSongSections(orderedSections))
-        }
+        // Keep the server-provided category contents and ordering unchanged.
 
         page = loadedPage ?: page
         failed = page?.sections.isNullOrEmpty()
