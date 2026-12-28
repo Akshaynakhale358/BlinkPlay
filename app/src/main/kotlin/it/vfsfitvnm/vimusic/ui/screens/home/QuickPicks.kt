@@ -168,6 +168,7 @@ fun QuickPicks(
     var loadingShelfKeys by remember { mutableStateOf(setOf<String>()) }
     var shelfBatchIndexes by remember { mutableStateOf(emptyMap<String, Int>()) }
     var metrolistHomeSections by remember { mutableStateOf<List<MusicBrowseSection>>(emptyList()) }
+    var metrolistLoadError by remember { mutableStateOf<String?>(null) }
 
     // MetroList-style lifecycle revalidation: retry an empty home once when
     // the app returns to foreground. Keep this effect after all shelf states
@@ -230,19 +231,23 @@ fun QuickPicks(
             var freshSections: List<MusicBrowseSection> = emptyList()
             // A transient YouTube Music failure must not leave Quick Picks on a
             // permanent shimmer. Retry the live Home + Explore feed before giving up.
+            metrolistLoadError = null
             for (attempt in 0 until 3) {
-                freshSections = withContext(Dispatchers.IO) {
-                    runCatching {
-                        Innertube.musicDiscovery(
-                            forceRefresh = attempt > 0 || refreshToken > 0 || discoveryDailyToken > 0
-                        )?.getOrNull()?.sections.orEmpty()
-                    }.getOrDefault(emptyList())
+                val discoveryResult = withContext(Dispatchers.IO) {
+                    Innertube.musicDiscovery(
+                        forceRefresh = attempt > 0 || refreshToken > 0 || discoveryDailyToken > 0
+                    )
                 }
-                if (freshSections.any { it.title.isNotBlank() && it.items.isNotEmpty() }) break
+                freshSections = discoveryResult?.getOrNull()?.sections.orEmpty()
+                val usableSections = freshSections.filter { it.title.isNotBlank() && it.items.isNotEmpty() }
+                if (usableSections.isNotEmpty()) {
+                    metrolistHomeSections = freshSections
+                    metrolistLoadError = null
+                    break
+                }
+                metrolistLoadError = discoveryResult?.exceptionOrNull()?.message
+                    ?: "YouTube Music returned no supported Home or Explore sections."
                 if (attempt < 2) delay(1_000L * (attempt + 1))
-            }
-            if (freshSections.isNotEmpty()) {
-                metrolistHomeSections = freshSections
             }
         } finally {
             // The MetroList feed replaces all BlinkPlay-maintained home shelves.
@@ -501,8 +506,16 @@ fun QuickPicks(
             // Render only the categories and item data returned by YouTube Music's
             // MetroList-style Home + Explore feeds. No BlinkPlay-maintained shelves.
             if (metrolistFeedSections.isEmpty()) {
-                ShimmerHost {
-                    repeat(5) { SongItemPlaceholder(thumbnailSizeDp = songThumbnailSizeDp) }
+                if (metrolistLoadError != null) {
+                    BasicText(
+                        text = "Quick Picks data could not load. ${metrolistLoadError}\nPull down to retry.",
+                        modifier = Modifier.padding(24.dp),
+                        style = typography.body
+                    )
+                } else {
+                    ShimmerHost {
+                        repeat(5) { SongItemPlaceholder(thumbnailSizeDp = songThumbnailSizeDp) }
+                    }
                 }
             } else {
                 metrolistFeedSections.forEach { section ->
