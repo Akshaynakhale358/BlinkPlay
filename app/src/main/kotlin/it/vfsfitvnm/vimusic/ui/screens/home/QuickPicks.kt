@@ -42,7 +42,7 @@ import coil.compose.AsyncImage
 import it.vfsfitvnm.innertube.Innertube
 import it.vfsfitvnm.innertube.models.NavigationEndpoint
 import it.vfsfitvnm.innertube.requests.MusicBrowseSection
-import it.vfsfitvnm.innertube.requests.musicHomePage
+import it.vfsfitvnm.innertube.requests.musicDiscovery
 import it.vfsfitvnm.vimusic.LocalPlayerAwareWindowInsets
 import it.vfsfitvnm.vimusic.LocalPlayerServiceBinder
 import it.vfsfitvnm.vimusic.ui.components.LocalMenuState
@@ -94,7 +94,7 @@ fun QuickPicks(
         var latestError: String? = null
         for (attempt in 0 until 3) {
             val result = withContext(Dispatchers.IO) {
-                Innertube.musicHomePage()
+                Innertube.musicDiscovery(forceRefresh = refreshToken > 0)
             }
             val freshSections = result?.getOrNull()?.sections
                 .orEmpty()
@@ -108,7 +108,7 @@ fun QuickPicks(
 
             latestError = result?.exceptionOrNull()?.localizedMessage
                 ?.takeIf(String::isNotBlank)
-                ?: "YouTube Music Home returned no sections."
+                ?: "YouTube Music Home and Explore returned no sections."
             if (attempt < 2) delay(1_200L * (attempt + 1))
         }
 
