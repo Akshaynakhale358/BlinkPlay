@@ -175,9 +175,22 @@ fun QuickPicks(
         }
     }
 
-    // Clear old category data on refresh/day change. Each card fetches only
-    // when its LazyRow item enters the viewport, instead of loading every shelf at once.
+    // MetroList-style refresh invalidation: discard stale discovery batches and
+    // request fresh data as each visible shelf re-enters composition. Keep the
+    // already-rendered primary shelves visible while their replacements load.
     LaunchedEffect(refreshToken, discoveryDailyToken) {
+        if (refreshToken > 0 || discoveryDailyToken > 0) {
+            discoverySongs = emptyMap()
+            calmCategorySongs = emptyMap()
+            requestedCategoryCycles = emptyMap()
+            completedCategoryCycles = emptyMap()
+            discoveryBatchIndex = 0
+            emptyDiscoveryBatches = 0
+            hasMoreDiscoveryResults = true
+            isLoadingMoreDiscovery = false
+            pendingShelfLoad = null
+            shelfBatchIndexes = emptyMap()
+        }
     }
 
     // Long Listen refreshes on pull-to-refresh and automatically at Indian midnight.
