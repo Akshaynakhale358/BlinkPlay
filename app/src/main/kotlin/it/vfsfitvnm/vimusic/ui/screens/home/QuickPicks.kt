@@ -142,7 +142,11 @@ fun QuickPicks(
             val discovery = withContext(Dispatchers.IO) {
                 Innertube.musicDiscovery(forceRefresh = refreshToken > 0)?.getOrNull()
             }
-            val freshSections = discovery?.home?.sections.orEmpty()
+            // Use Home first, but include the server's Explore shelves if the Home
+            // response is empty for this client/region. This prevents a blank Home feed.
+            val freshSections = discovery?.home?.sections
+                ?.takeIf { it.isNotEmpty() }
+                ?: discovery?.explore?.sections.orEmpty()
             if (freshSections.isNotEmpty()) metroHomeSections = freshSections
         } finally {
             isMetroHomeLoading = false
