@@ -142,7 +142,7 @@ fun QuickPicks(
             val discovery = withContext(Dispatchers.IO) {
                 runCatching { Innertube.musicDiscovery(forceRefresh = refreshToken > 0).getOrNull() }.getOrNull()
             }
-            val freshSections = discovery?.home?.sections.orEmpty()
+            val freshSections = discovery?.getOrNull()?.home?.sections.orEmpty()
             if (freshSections.isNotEmpty()) metroHomeSections = freshSections
         } finally {
             isMetroHomeLoading = false
