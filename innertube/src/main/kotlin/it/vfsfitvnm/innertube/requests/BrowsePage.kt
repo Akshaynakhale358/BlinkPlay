@@ -112,14 +112,20 @@ private fun JsonElement.descendants(): Sequence<JsonElement> = sequence {
  * complete response into one Kotlin model: YouTube frequently adds unrelated renderer fields.
  */
 private fun parseBrowseSections(root: JsonElement): List<MusicBrowseSection> {
-    val sectionLists = root.descendants().mapNotNull { node ->
+    // YouTube Music has changed the nesting of Home shelves across clients.
+    // Search the complete response tree for supported shelf renderers instead of
+    // assuming every shelf is a direct child of sectionListRenderer.contents.
+    val contents = root.descendants().mapNotNull { node ->
         val obj = node as? JsonObject ?: return@mapNotNull null
-        obj["sectionListRenderer"] as? JsonObject
+        when {
+            obj.containsKey("musicCarouselShelfRenderer") ||
+                obj.containsKey("musicImmersiveCarouselShelfRenderer") ||
+                obj.containsKey("musicShelfRenderer") ||
+                obj.containsKey("musicPlaylistShelfRenderer") ||
+                obj.containsKey("gridRenderer") -> obj
+            else -> null
+        }
     }.toList()
-
-    val contents = sectionLists.flatMap { list ->
-        (list["contents"] as? JsonArray).orEmpty()
-    }
 
     return contents.mapNotNull { element ->
         val content = element as? JsonObject ?: return@mapNotNull null
