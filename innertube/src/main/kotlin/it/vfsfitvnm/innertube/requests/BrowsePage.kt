@@ -303,28 +303,48 @@ suspend fun Innertube.musicDiscovery(
 
         var lastError: Throwable? = null
         repeat(2) { attempt ->
-            val (homeResult, exploreResult) = coroutineScope {
-                val home = async { musicHomePage(context) }
-                val explore = async { musicExplorePage(context) }
-                home.await() to explore.await()
-            }
+            // Load the actual Home feed first. Explore is a fallback only: requesting
+            // both on every launch doubles network work and can delay the first paint.
+            val homeResult = musicHomePage(context)
             val home = enrichSparseSongSections(homeResult?.getOrNull(), context)
-            val explore = enrichSparseSongSections(exploreResult?.getOrNull(), context)
-            val validHome = home?.takeIf { it.sections.isNotEmpty() }
-            val validExplore = explore?.takeIf { it.sections.isNotEmpty() }
-            if (validHome != null || validExplore != null) {
-                val previous = cachedMusicDiscovery
-                val fresh = MusicDiscovery(
-                    home = validHome ?: previous?.home,
-                    explore = validExplore ?: previous?.explore
-                )
+            val validHome = home?.copy(
+                sections = home.sections.filter { section ->
+                    section.items.any { item ->
+                        item is Innertube.SongItem || item is Innertube.AlbumItem ||
+                            item is Innertube.ArtistItem || item is Innertube.PlaylistItem
+                    }
+                }
+            )?.takeIf { it.sections.isNotEmpty() }
+
+            if (validHome != null) {
+                val fresh = MusicDiscovery(home = validHome, explore = cachedMusicDiscovery?.explore)
                 cachedMusicDiscovery = fresh
                 cachedMusicDiscoveryAt = System.currentTimeMillis()
                 return@withLock fresh
             }
+
+            // Explore is requested only when Home has no renderable music shelves.
+            val exploreResult = musicExplorePage(context)
+            val explore = enrichSparseSongSections(exploreResult?.getOrNull(), context)
+            val validExplore = explore?.copy(
+                sections = explore.sections.filter { section ->
+                    section.items.any { item ->
+                        item is Innertube.SongItem || item is Innertube.AlbumItem ||
+                            item is Innertube.ArtistItem || item is Innertube.PlaylistItem
+                    }
+                }
+            )?.takeIf { it.sections.isNotEmpty() }
+
+            if (validExplore != null) {
+                val fresh = MusicDiscovery(home = cachedMusicDiscovery?.home, explore = validExplore)
+                cachedMusicDiscovery = fresh
+                cachedMusicDiscoveryAt = System.currentTimeMillis()
+                return@withLock fresh
+            }
+
             lastError = homeResult?.exceptionOrNull()
                 ?: exploreResult?.exceptionOrNull()
-                ?: IllegalStateException("YouTube Music returned no supported shelves")
+                ?: IllegalStateException("YouTube Music returned no supported music shelves")
             if (attempt == 0) delay(350L)
         }
 
