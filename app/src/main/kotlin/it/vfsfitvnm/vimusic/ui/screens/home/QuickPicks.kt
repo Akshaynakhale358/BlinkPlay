@@ -144,9 +144,15 @@ fun QuickPicks(
             }
             // Use Home first, but include the server's Explore shelves if the Home
             // response is empty for this client/region. This prevents a blank Home feed.
-            val freshSections = discovery?.home?.sections
-                ?.takeIf { it.isNotEmpty() }
-                ?: discovery?.explore?.sections.orEmpty()
+            val freshSections = discovery?.sections.orEmpty()
+                // A response can contain headers/shelves with no cards, or only
+                // unsupported video renderers. Do not treat those as a usable Home feed.
+                .filter { section ->
+                    section.items.any { item ->
+                        item is Innertube.SongItem || item is Innertube.AlbumItem ||
+                            item is Innertube.ArtistItem || item is Innertube.PlaylistItem
+                    }
+                }
             if (freshSections.isNotEmpty()) metroHomeSections = freshSections
         } finally {
             isMetroHomeLoading = false
@@ -571,7 +577,7 @@ fun QuickPicks(
             } else if (selectedDiscoveryCategory == null && selectedQuickPicksShelf == null) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 32.dp)) {
                     BasicText(
-                        text = if (isMetroHomeLoading) "Loading Home..." else "Home feed unavailable. Pull down to refresh.",
+                        text = if (isMetroHomeLoading || isLoadingSongsForYou || isLoadingLongListen) "Loading Home..." else "Home feed unavailable. Pull down to refresh.",
                         style = typography.s.semiBold
                     )
                 }
