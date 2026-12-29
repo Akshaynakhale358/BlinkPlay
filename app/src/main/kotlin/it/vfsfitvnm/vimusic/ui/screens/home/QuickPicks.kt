@@ -131,6 +131,24 @@ fun QuickPicks(
     val windowInsets = LocalPlayerAwareWindowInsets.current
 
     var refreshToken by remember { mutableIntStateOf(0) }
+    var metroHomeSections by remember { mutableStateOf<List<it.vfsfitvnm.innertube.requests.MusicBrowseSection>>(emptyList()) }
+    var isMetroHomeLoading by remember { mutableStateOf(true) }
+
+    // Use the live YouTube Music Home feed: section titles, order and card types
+    // come from the server, following MetroList's Home feed approach.
+    LaunchedEffect(refreshToken) {
+        isMetroHomeLoading = metroHomeSections.isEmpty()
+        try {
+            val discovery = withContext(Dispatchers.IO) {
+                runCatching { Innertube.musicDiscovery(forceRefresh = refreshToken > 0).getOrNull() }.getOrNull()
+            }
+            val freshSections = discovery?.home?.sections.orEmpty()
+            if (freshSections.isNotEmpty()) metroHomeSections = freshSections
+        } finally {
+            isMetroHomeLoading = false
+        }
+    }
+
     var isRefreshing by remember { mutableStateOf(false) }
     var completedRefreshTasks by remember { mutableStateOf(emptySet<String>()) }
     fun markRefreshTaskComplete(task: String) {
@@ -500,7 +518,27 @@ fun QuickPicks(
                         .asPaddingValues()
                 )
         ) {
-            if (selectedDiscoveryCategory == null && selectedQuickPicksShelf == null) {
+            if (selectedDiscoveryCategory == null && selectedQuickPicksShelf == null && metroHomeSections.isNotEmpty()) {
+                MetroListHomeFeed(
+                    sections = metroHomeSections,
+                    songThumbnailSizePx = songThumbnailSizePx,
+                    songThumbnailSizeDp = songThumbnailSizeDp,
+                    onSongClick = { song ->
+                        val mediaItem = song.asMediaItem
+                        binder?.stopRadio()
+                        binder?.player?.forcePlay(mediaItem)
+                        binder?.setupRadio(NavigationEndpoint.Endpoint.Watch(videoId = mediaItem.mediaId))
+                    },
+                    onSongLongClick = { song ->
+                        menuState.display {
+                            NonQueuedMediaItemMenu(onDismiss = menuState::hide, mediaItem = song.asMediaItem)
+                        }
+                    },
+                    onAlbumClick = onAlbumClick,
+                    onArtistClick = onArtistClick,
+                    onPlaylistClick = onPlaylistClick
+                )
+            } else if (selectedDiscoveryCategory == null && selectedQuickPicksShelf == null) {
             QuickPicksSongShelf(
                 title = "SONGS FOR YOU", // Keep this shelf title consistent with the other category headings.
                 songs = uniqueQuickPicksSongs.forYou,
