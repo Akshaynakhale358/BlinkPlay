@@ -481,6 +481,32 @@ fun QuickPicks(
         )
     }
 
+    // If YouTube Music's Home/Explore browse endpoint returns an empty or newly
+    // shaped response, keep Home usable with the already-loaded BlinkPlay discovery
+    // shelves. The live MetroList shelves still take priority whenever they arrive.
+    LaunchedEffect(songsForYou, trendingSongs, topSongs, newReleases, longListenSongs, metroHomeSections) {
+        if (metroHomeSections.isEmpty()) {
+            val fallbackSections = listOf(
+                "Songs for You" to songsForYou,
+                "Trending Songs" to trendingSongs,
+                "Top Songs" to topSongs,
+                "New Releases" to newReleases,
+                "Long Listen" to longListenSongs
+            ).mapNotNull { (title, songs) ->
+                songs.distinctBy(Innertube.SongItem::key).takeIf { it.isNotEmpty() }?.let { items ->
+                    it.vfsfitvnm.innertube.requests.MusicBrowseSection(
+                        title = title,
+                        browseId = null,
+                        params = null,
+                        items = items,
+                        continuation = null
+                    )
+                }
+            }
+            if (fallbackSections.isNotEmpty()) metroHomeSections = fallbackSections
+        }
+    }
+
     val endPaddingValues = windowInsets.only(WindowInsetsSides.End).asPaddingValues()
 
     val sectionTextModifier = Modifier
