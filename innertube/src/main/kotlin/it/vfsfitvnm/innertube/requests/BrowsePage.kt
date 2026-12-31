@@ -48,6 +48,7 @@ data class MusicBrowseSection(
 data class MusicBrowsePage(
     val title: String?,
     val sections: List<MusicBrowseSection>,
+    val continuation: String? = null,
 )
 
 data class MusicBrowseContinuation(
@@ -149,6 +150,19 @@ private fun readShelfContinuation(element: JsonElement): String? =
                 ?: obj["nextContinuationData"]?.jsonObject?.let { readText(it["continuation"]) }
         }.getOrNull()
     }
+
+/** Home uses a section-list continuation, separate from each shelf's song continuation. */
+private fun readPageContinuation(root: JsonElement): String? =
+    root.descendants().mapNotNull { node ->
+        runCatching {
+            val continuations = node.jsonObject["continuations"]?.jsonArray ?: return@runCatching null
+            continuations.firstNotNullOfOrNull { entry ->
+                val obj = entry.jsonObject
+                readText(obj["nextContinuationData"]?.jsonObject?.get("continuation"))
+                    ?: readText(obj["reloadContinuationData"]?.jsonObject?.get("continuation"))
+            }
+        }.getOrNull()
+    }.firstOrNull()
 
 /** MetroList reads titles from the shelf's typed header renderers, not only shelf.title. */
 private fun readShelfTitle(shelf: JsonObject): String? {
@@ -441,6 +455,7 @@ suspend fun Innertube.browsePage(body: BrowseBody) = runCatchingNonCancellable {
         title = response?.header?.musicDetailHeaderRenderer?.title?.text
             ?: response?.header?.musicImmersiveHeaderRenderer?.title?.text,
         sections = parsedSections,
+        continuation = readPageContinuation(root),
     )
 }
 
@@ -469,6 +484,12 @@ private val IndiaMusicBrowseContext = Context.DefaultWeb.copy(
 
 suspend fun Innertube.musicHomePage(context: Context = IndiaMusicBrowseContext) =
     browsePage(BrowseBody(context = context, browseId = MUSIC_HOME_BROWSE_ID))
+
+/** Fetch the next batch of Home shelves exactly as MetroList's homeContinuation() does. */
+suspend fun Innertube.musicHomeContinuation(
+    continuation: String,
+    context: Context = IndiaMusicBrowseContext,
+) = browsePage(BrowseBody(context = context, continuation = continuation))
 
 suspend fun Innertube.musicExplorePage(context: Context = IndiaMusicBrowseContext) =
     browsePage(BrowseBody(context = context, browseId = MUSIC_EXPLORE_BROWSE_ID))
@@ -499,8 +520,11 @@ suspend fun Innertube.musicDiscovery(
                 homeRequest.await() to exploreRequest.await()
             }
 
-            val home = enrichSparseSongSections(homeResult?.getOrNull(), context)
-            val explore = enrichSparseSongSections(exploreResult?.getOrNull(), context)
+            // MetroList renders the feed returned by Home and Explore directly.
+            // Do not fan out into unrelated search requests here: that delays the
+            // first paint and can leave later Home shelves unavailable.
+            val home = homeResult?.getOrNull()
+            val explore = exploreResult?.getOrNull()
             val supported: (MusicBrowseSection) -> Boolean = { section ->
                 section.items.any { item ->
                     item is Innertube.SongItem || item is Innertube.AlbumItem ||
