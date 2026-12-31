@@ -677,6 +677,7 @@ private fun toMusicItem(renderer: MusicTwoRowItemRenderer): Innertube.Item? {
     // turn an Artist/Album into a Playlist.
     return when {
         renderer.isSong -> Innertube.SongItem.from(renderer)
+        renderer.isEpisode -> Innertube.SongItem.from(renderer)
         renderer.isPlaylist -> Innertube.PlaylistItem.from(renderer)
         renderer.isAlbum -> Innertube.AlbumItem.from(renderer)
         renderer.isArtist -> Innertube.ArtistItem.from(renderer)
