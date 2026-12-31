@@ -140,7 +140,7 @@ fun QuickPicks(
         loadError = false
         try {
             val result = withContext(Dispatchers.IO) {
-                Innertube.musicDiscovery(forceRefresh = refreshToken > 0).getOrNull()
+                Innertube.musicDiscovery(forceRefresh = refreshToken > 0)?.getOrNull()
             }
             // MetroList's Home is driven by YouTube Music's FEmusic_home feed.
             // Explore is used only if Home returned no renderable audio shelves.
