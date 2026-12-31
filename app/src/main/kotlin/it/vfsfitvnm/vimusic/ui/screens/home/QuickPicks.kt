@@ -137,6 +137,7 @@ fun QuickPicks(
     var isLoading by remember { mutableStateOf(true) }
     var isRefreshing by remember { mutableStateOf(false) }
     var loadError by remember { mutableStateOf(false) }
+    var loadErrorMessage by remember { mutableStateOf("No supported audio shelves were returned.") }
     var homeLoadMoreKeys by remember { mutableStateOf(setOf<String>()) }
     val homeScope = rememberCoroutineScope()
 
@@ -144,9 +145,10 @@ fun QuickPicks(
         isLoading = sections.isEmpty()
         loadError = false
         try {
-            val result = withContext(Dispatchers.IO) {
-                Innertube.musicDiscovery(forceRefresh = refreshToken > 0)?.getOrNull()
+            val discoveryResult = withContext(Dispatchers.IO) {
+                Innertube.musicDiscovery(forceRefresh = refreshToken > 0)
             }
+            val result = discoveryResult?.getOrElse { throw it }
             // MetroList's Home is driven by YouTube Music's FEmusic_home feed.
             // Explore is used only if Home returned no renderable audio shelves.
             val home = result?.home?.sections.orEmpty().filter { section ->
@@ -163,11 +165,22 @@ fun QuickPicks(
             }
             val fresh = (home.ifEmpty { exploreFallback })
                 .distinctBy { listOf(it.title, it.browseId, it.params) }
-            if (fresh.isNotEmpty()) sections = fresh else if (sections.isEmpty()) loadError = true
+            if (fresh.isNotEmpty()) {
+                sections = fresh
+                loadErrorMessage = ""
+            } else if (sections.isEmpty()) {
+                loadError = true
+                loadErrorMessage = "YouTube Music returned no supported audio shelves. Check the connection and retry."
+            }
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
-        } catch (_: Exception) {
-            if (sections.isEmpty()) loadError = true
+        } catch (error: Exception) {
+            if (sections.isEmpty()) {
+                loadError = true
+                loadErrorMessage = error.message?.takeIf(String::isNotBlank)
+                    ?: error::class.simpleName
+                    ?: "Unknown Home feed error"
+            }
         } finally {
             isLoading = false
             isRefreshing = false
@@ -259,7 +272,7 @@ fun QuickPicks(
                     repeat(4) { SongItemPlaceholder(thumbnailSizeDp = songSizeDp) }
                 }
                 loadError -> BasicText(
-                    text = "Home feed unavailable. Pull down to retry.",
+                    text = "Home feed unavailable: $loadErrorMessage. Pull down to retry.",
                     style = typography.s.semiBold,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 28.dp)
                 )
