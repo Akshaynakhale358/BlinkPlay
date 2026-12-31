@@ -56,6 +56,12 @@ data class NavigationEndpoint(
     val endpoint: Endpoint?
         get() = watchEndpoint ?: browseEndpoint ?: watchPlaylistEndpoint ?: searchEndpoint
 
+    val musicVideoType: String?
+        get() = watchEndpoint
+            ?.watchEndpointMusicSupportedConfigs
+            ?.watchEndpointMusicConfig
+            ?.musicVideoType
+
     @Serializable
     sealed class Endpoint {
         @Serializable
