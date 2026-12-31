@@ -49,6 +49,8 @@ import it.vfsfitvnm.innertube.models.bodies.ContinuationBody
 import it.vfsfitvnm.innertube.models.bodies.SearchBody
 import it.vfsfitvnm.innertube.requests.albumPage
 import it.vfsfitvnm.innertube.requests.searchPage
+import it.vfsfitvnm.innertube.requests.musicHomePage
+import it.vfsfitvnm.innertube.requests.musicExplorePage
 import it.vfsfitvnm.innertube.utils.from
 import it.vfsfitvnm.vimusic.LocalPlayerServiceBinder
 import it.vfsfitvnm.vimusic.R
@@ -119,6 +121,7 @@ fun HomeAlbums(
     val refreshSearchPhrase = refreshSearchPhrases[refreshKey.mod(refreshSearchPhrases.size)]
     var loading by remember { mutableStateOf(true) }
     var selectedShelf by remember { mutableStateOf<AlbumShelf?>(null) }
+    var serverAlbumShelves by remember { mutableStateOf<List<AlbumShelf>>(emptyList()) }
     LaunchedEffect(homeResetKey) {
         if (homeResetKey > 0) {
             selectedShelf = null
@@ -131,76 +134,54 @@ fun HomeAlbums(
     LaunchedEffect(refreshKey) {
         loading = true
         val context = Context.DefaultWeb.copy(
-            client = Context.DefaultWeb.client.copy(hl = "hi", gl = "IN")
+            client = Context.DefaultWeb.client.copy(hl = "en", gl = "IN")
         )
-        val languageQueries = listOf(
-            "Hindi Bollywood music albums",
-            "Marathi music albums",
-            "Punjabi Tamil Telugu Bengali Kannada Malayalam Indian regional music albums",
-            "English international music albums"
-        )
-        // Show the album shelves as soon as the first regional query returns.
-        // Fetch the remaining language mixes in the background so the page does not
-        // wait for all 16 network requests before displaying anything.
-        val firstPaint = withContext(Dispatchers.IO) {
-            coroutineScope {
-                shelves.map { shelf ->
-                    async {
-                        val results = runCatching {
-                            Innertube.searchPage(
-                                body = SearchBody(
-                                    context = context,
-                                    query = "${languageQueries.first()} $refreshSearchPhrase ${shelf.query}",
-                                    params = Innertube.SearchFilter.Album.value
-                                ),
-                                fromMusicShelfRendererContent = Innertube.AlbumItem::from
-                            )?.getOrNull()?.items.orEmpty()
-                        }.getOrDefault(emptyList())
-                        shelf.key to results.distinctBy { it.key }.take(15)
-                    }
-                }.awaitAll().toMap()
-            }
-        }
-        val freshFirstPaint = firstPaint.mapValues { (_, albums) ->
-            albums.filterNot { (it.info?.endpoint?.browseId ?: it.key) in previouslyShownAlbumIds }
-        }
-        previouslyShownAlbumIds = previouslyShownAlbumIds + freshFirstPaint.values.flatten().map { it.info?.endpoint?.browseId ?: it.key }
-        shelfAlbums = removeDuplicateAlbumsAcrossShelves(shelves, freshFirstPaint)
-        loading = false
-
-        // Keep the first four Hindi shelves responsive. Regional/English enrichment
-        // runs one request at a time and stops as soon as a shelf has enough unique albums,
-        // so background work cannot flood YouTube Music while the user opens another page.
-        val mergedShelves = firstPaint.toMutableMap()
-        for (shelf in shelves) {
-            val initial = mergedShelves[shelf.key].orEmpty()
-            if (initial.size >= 15) continue
-
-            val additional = mutableListOf<Innertube.AlbumItem>()
-            for (languageQuery in languageQueries.drop(1)) {
-                val next = withContext(Dispatchers.IO) {
-                    runCatching {
-                        Innertube.searchPage(
-                            body = SearchBody(
-                                context = context,
-                                query = "$languageQuery $refreshSearchPhrase ${shelf.query}",
-                                params = Innertube.SearchFilter.Album.value
-                            ),
-                            fromMusicShelfRendererContent = Innertube.AlbumItem::from
-                        )?.getOrNull()?.items.orEmpty()
-                    }.getOrDefault(emptyList())
+        try {
+            // Pull the actual MetroList-compatible Home and Explore browse shelves.
+            // Do not synthesize album categories with keyword searches.
+            val pages = withContext(Dispatchers.IO) {
+                coroutineScope {
+                    val home = async { Innertube.musicHomePage(context)?.getOrNull() }
+                    val explore = async { Innertube.musicExplorePage(context)?.getOrNull() }
+                    listOfNotNull(home.await(), explore.await())
                 }
-                additional += next.filterNot { (it.info?.endpoint?.browseId ?: it.key) in previouslyShownAlbumIds }
-                previouslyShownAlbumIds = previouslyShownAlbumIds + additional.map { it.info?.endpoint?.browseId ?: it.key }
-                val combined = (initial + additional)
-                    .distinctBy { it.info?.endpoint?.browseId ?: it.key }
-                    .take(15)
-                mergedShelves[shelf.key] = combined
-                shelfAlbums = removeDuplicateAlbumsAcrossShelves(shelves, mergedShelves)
-                if (combined.size >= 15) break
             }
+            val albumSections = pages.flatMap { it.sections }
+                .distinctBy { listOf(it.title, it.browseId, it.params) }
+                .mapNotNull { section ->
+                    val items = section.items.filterIsInstance<Innertube.AlbumItem>()
+                        .distinctBy { it.info?.endpoint?.browseId ?: it.key }
+                    if (items.isEmpty()) null else section.title to items
+                }
+            val dynamicShelves = albumSections.mapIndexed { index, (title, _) ->
+                AlbumShelf(
+                    title = title.uppercase(),
+                    query = title,
+                    key = "metrolist-$index"
+                )
+            }
+            val uniqueShelves = dynamicShelves.ifEmpty { shelves }
+            val byKey = uniqueShelves.mapIndexedNotNull { index, shelf ->
+                albumSections.getOrNull(index)?.second?.let { shelf.key to it.take(20) }
+            }.toMap()
+            if (byKey.isNotEmpty()) {
+                shelfAlbums = byKey
+                selectedShelf = null
+            } else if (shelfAlbums.isEmpty()) {
+                shelfAlbums = emptyMap()
+            }
+            // Keep the source shelf identities and server order for the rendered list.
+            if (dynamicShelves.isNotEmpty()) {
+                // The page's shelf list is server-derived below through this state.
+                serverAlbumShelves = dynamicShelves
+            }
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // Retain the last successful MetroList feed on transient network errors.
+        } finally {
+            loading = false
         }
-        shelfAlbums = removeDuplicateAlbumsAcrossShelves(shelves, mergedShelves)
     }
 
     BackHandler(enabled = selectedShelf != null) { selectedShelf = null }
@@ -351,7 +332,7 @@ fun HomeAlbums(
                     Header(title = "Albums", titleScale = 1.404f) {}
                 }
             }
-            items(shelves, key = { it.key }) { shelf ->
+            items((serverAlbumShelves.ifEmpty { shelves }), key = { it.key }) { shelf ->
                 val albums = shelfAlbums[shelf.key].orEmpty()
                 Column(modifier = Modifier.fillMaxWidth()) {
                     androidx.compose.foundation.layout.Row(
