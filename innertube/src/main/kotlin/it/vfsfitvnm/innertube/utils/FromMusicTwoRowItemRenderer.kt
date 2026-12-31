@@ -3,6 +3,13 @@ package it.vfsfitvnm.innertube.utils
 import it.vfsfitvnm.innertube.Innertube
 import it.vfsfitvnm.innertube.models.MusicTwoRowItemRenderer
 
+private fun MusicTwoRowItemRenderer.bestThumbnail() =
+    listOfNotNull(
+        thumbnailRenderer?.musicThumbnailRenderer?.thumbnail?.thumbnails,
+        thumbnailRenderer?.croppedSquareThumbnailRenderer?.thumbnail?.thumbnails,
+        thumbnailRenderer?.musicAnimatedThumbnailRenderer?.backupRenderer?.thumbnail?.thumbnails,
+    ).flatten().maxByOrNull { (it.width ?: 0) * (it.height ?: 0) }
+
 fun Innertube.SongItem.Companion.from(renderer: MusicTwoRowItemRenderer): Innertube.SongItem? {
     // MetroList Home shelves also return songs as musicTwoRowItemRenderer.
     // The old BlinkPlay adapter only handled this renderer as Album/Artist/Playlist,
@@ -41,11 +48,7 @@ fun Innertube.SongItem.Companion.from(renderer: MusicTwoRowItemRenderer): Innert
         authors = authors,
         album = album,
         durationText = null,
-        thumbnail = renderer.thumbnailRenderer
-            ?.musicThumbnailRenderer
-            ?.thumbnail
-            ?.thumbnails
-            ?.maxByOrNull { (it.width ?: 0) * (it.height ?: 0) }
+        thumbnail = renderer.bestThumbnail()
     ).takeIf { !it.info?.name.isNullOrBlank() && !it.thumbnail?.url.isNullOrBlank() }
 }
 
@@ -89,12 +92,7 @@ fun Innertube.ArtistItem.Companion.from(renderer: MusicTwoRowItemRenderer): Inne
             ?.runs
             ?.firstOrNull()
             ?.text,
-        thumbnail = renderer
-            .thumbnailRenderer
-            ?.musicThumbnailRenderer
-            ?.thumbnail
-            ?.thumbnails
-            ?.firstOrNull()
+        thumbnail = renderer.bestThumbnail()
     ).takeIf { it.info?.endpoint?.browseId != null }
 }
 
@@ -123,11 +121,6 @@ fun Innertube.PlaylistItem.Companion.from(renderer: MusicTwoRowItemRenderer): In
             ?.split(' ')
             ?.firstOrNull()
             ?.toIntOrNull(),
-        thumbnail = renderer
-            .thumbnailRenderer
-            ?.musicThumbnailRenderer
-            ?.thumbnail
-            ?.thumbnails
-            ?.firstOrNull()
+        thumbnail = renderer.bestThumbnail()
     ).takeIf { it.info?.endpoint?.browseId != null }
 }
