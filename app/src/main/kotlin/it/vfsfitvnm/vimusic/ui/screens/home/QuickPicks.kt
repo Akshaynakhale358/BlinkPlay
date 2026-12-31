@@ -164,7 +164,7 @@ fun QuickPicks(
             val exploreSections = result?.explore?.sections.orEmpty().filter(supported)
             homeContinuation = result?.home?.continuation
             val fresh = (home.ifEmpty { exploreSections })
-                .distinctBy { listOf(it.title, it.browseId, it.params) }
+                .distinctBy(it.vfsfitvnm.innertube.requests.MusicBrowseSection::identityKey)
             if (fresh.isNotEmpty()) {
                 sections = fresh
                 loadErrorMessage = ""
@@ -211,7 +211,7 @@ fun QuickPicks(
                             }
                         }
                         sections = (sections + nextPage.sections.filter(supported))
-                            .distinctBy { listOf(it.title, it.browseId, it.params) }
+                            .distinctBy(it.vfsfitvnm.innertube.requests.MusicBrowseSection::identityKey)
                         homeContinuation = nextPage.continuation
                     } else {
                         homeContinuation = null
