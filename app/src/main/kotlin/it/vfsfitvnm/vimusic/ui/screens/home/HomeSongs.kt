@@ -34,8 +34,6 @@ import it.vfsfitvnm.vimusic.ui.styling.LocalAppearance
 import it.vfsfitvnm.vimusic.utils.asMediaItem
 import it.vfsfitvnm.vimusic.utils.forcePlay
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalAnimationApi::class)
@@ -66,18 +64,17 @@ fun HomeSongs(
             // artwork and browse destinations. Fetch both independently so one
             // unavailable endpoint never suppresses the other.
             val fresh = withContext(Dispatchers.IO) {
-                coroutineScope {
-                    val home = async { Innertube.musicHomePage()?.getOrNull() }
-                    val explore = async { Innertube.musicExplorePage()?.getOrNull() }
-                    (home.await()?.sections.orEmpty() + explore.await()?.sections.orEmpty())
-                        .filter { section ->
-                            section.items.any { item ->
-                                item is Innertube.SongItem || item is Innertube.AlbumItem ||
-                                    item is Innertube.ArtistItem || item is Innertube.PlaylistItem
-                            }
-                        }
-                        .distinctBy { listOf(it.title, it.browseId, it.params) }
-                }
+                // Songs tab follows MetroList Explore categories. Home is used only
+                // as a fallback when Explore is temporarily unavailable.
+                val explore = Innertube.musicExplorePage()?.getOrNull()
+                val sourceSections = explore?.sections?.takeIf { it.isNotEmpty() }
+                    ?: Innertube.musicHomePage()?.getOrNull()?.sections.orEmpty()
+                sourceSections.filter { section ->
+                    section.items.any { item ->
+                        item is Innertube.SongItem || item is Innertube.AlbumItem ||
+                            item is Innertube.ArtistItem || item is Innertube.PlaylistItem
+                    }
+                }.distinctBy { listOf(it.title, it.browseId, it.params) }
             }
             if (fresh.isNotEmpty()) {
                 sections = fresh.distinctBy { listOf(it.title, it.browseId, it.params) }
