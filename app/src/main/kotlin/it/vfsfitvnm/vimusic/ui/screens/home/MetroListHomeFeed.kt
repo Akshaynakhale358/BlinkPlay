@@ -245,23 +245,15 @@ internal fun MetroListHomeFeed(
 
         // Keep MetroList's recommendation order, suppress duplicate audio items,
         // and omit video-only shelves entirely.
-        val videoShelfTitle = Regex("video|shorts|watch|music clips", RegexOption.IGNORE_CASE)
         visibleSections.forEachIndexed { index, section ->
-            val supportedItems = if (videoShelfTitle.containsMatchIn(section.title)) {
-                emptyList()
-            } else {
-                section.items.asSequence()
-                    .filter {
-                        it is Innertube.SongItem || it is Innertube.AlbumItem ||
-                            it is Innertube.ArtistItem || it is Innertube.PlaylistItem
-                    }
-                    // Keep de-duplication local to this shelf only. MetroList
-                    // intentionally allows the same song to appear in multiple Home
-                    // categories; a global set caused Speed Dial to consume items and
-                    // made later shelves appear blank.
-                    .distinctBy(Innertube.Item::key)
-                    .toList()
-            }
+            val supportedItems = section.items.asSequence()
+                .filter {
+                    it is Innertube.SongItem || it is Innertube.AlbumItem ||
+                        it is Innertube.ArtistItem || it is Innertube.PlaylistItem
+                }
+                // Keep duplicates scoped to each Home shelf, as MetroList does.
+                .distinctBy(Innertube.Item::key)
+                .toList()
 
             if (section.title.isNotBlank() && supportedItems.isNotEmpty()) {
                 Row(
