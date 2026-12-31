@@ -552,7 +552,8 @@ suspend fun Innertube.browseSection(
 }
 
 private fun toMusicItem(renderer: MusicTwoRowItemRenderer): Innertube.Item? =
-    Innertube.PlaylistItem.from(renderer)
+    Innertube.SongItem.from(renderer)
+        ?: Innertube.PlaylistItem.from(renderer)
         ?: Innertube.AlbumItem.from(renderer)
         ?: Innertube.ArtistItem.from(renderer)
 
