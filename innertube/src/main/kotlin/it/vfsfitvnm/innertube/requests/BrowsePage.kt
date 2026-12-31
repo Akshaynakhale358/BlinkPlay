@@ -317,8 +317,9 @@ suspend fun Innertube.browsePage(body: BrowseBody) = runCatchingNonCancellable {
         )
     )
     val raw = client.post(browse) {
-        headers.remove("X-YouTube-Client-Version")
-        headers.append("X-YouTube-Client-Version", clientVersion)
+        // Browse must identify the WEB_REMIX client, not only send its version.
+        // Without the client identity YouTube Music can return an unusable/empty feed.
+        headers { identify(requestBody.context) }
         setBody(requestBody)
         // Ask for the complete browse tree; nested masks are fragile when YouTube
         // changes renderer fields and can make a valid feed look empty.
