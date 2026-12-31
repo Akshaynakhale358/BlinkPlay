@@ -774,8 +774,12 @@ class MainActivity : FragmentActivity() {
                     remember {
                         listOf(
                             Screens.Home.route,
-                            Screens.Library.route,
-                            Screens.ListenTogether.route,
+                            Screens.Search.route,
+                            Screens.Songs.route,
+                            Screens.Albums.route,
+                            Screens.Artists.route,
+                            Screens.Playlists.route,
+                            Screens.Podcasts.route,
                             "settings",
                         )
                     }
