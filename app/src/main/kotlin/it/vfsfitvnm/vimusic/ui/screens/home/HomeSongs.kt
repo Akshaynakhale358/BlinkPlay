@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import it.vfsfitvnm.innertube.Innertube
+import it.vfsfitvnm.innertube.requests.musicHomePage
 import it.vfsfitvnm.innertube.requests.musicExplorePage
 import it.vfsfitvnm.vimusic.LocalPlayerServiceBinder
 import it.vfsfitvnm.vimusic.ui.components.LocalMenuState
@@ -33,6 +34,8 @@ import it.vfsfitvnm.vimusic.ui.styling.LocalAppearance
 import it.vfsfitvnm.vimusic.utils.asMediaItem
 import it.vfsfitvnm.vimusic.utils.forcePlay
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalAnimationApi::class)
@@ -59,12 +62,23 @@ fun HomeSongs(
         isLoading = sections.isEmpty()
         loadError = null
         try {
-            // Use MetroList's server-defined Explore feed so YouTube Music supplies
-            // the category names, order, artwork, and browse destinations.
-            val page = withContext(Dispatchers.IO) {
-                Innertube.musicExplorePage()?.getOrNull()
+            // MetroList Home + Explore feeds supply live category names, order,
+            // artwork and browse destinations. Fetch both independently so one
+            // unavailable endpoint never suppresses the other.
+            val fresh = withContext(Dispatchers.IO) {
+                coroutineScope {
+                    val home = async { Innertube.musicHomePage()?.getOrNull() }
+                    val explore = async { Innertube.musicExplorePage()?.getOrNull() }
+                    (home.await()?.sections.orEmpty() + explore.await()?.sections.orEmpty())
+                        .filter { section ->
+                            section.items.any { item ->
+                                item is Innertube.SongItem || item is Innertube.AlbumItem ||
+                                    item is Innertube.ArtistItem || item is Innertube.PlaylistItem
+                            }
+                        }
+                        .distinctBy { listOf(it.title, it.browseId, it.params) }
+                }
             }
-            val fresh = page?.sections.orEmpty().filter { it.items.isNotEmpty() }
             if (fresh.isNotEmpty()) {
                 sections = fresh.distinctBy { listOf(it.title, it.browseId, it.params) }
             } else if (sections.isEmpty()) {
