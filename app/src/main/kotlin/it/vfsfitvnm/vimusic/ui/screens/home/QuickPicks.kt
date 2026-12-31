@@ -198,13 +198,9 @@ fun QuickPicks(
                         Innertube.musicHomeContinuation(continuation)?.getOrNull()
                     }
                     if (nextPage != null) {
-                        val supported: (it.vfsfitvnm.innertube.requests.MusicBrowseSection) -> Boolean = { section ->
-                            section.items.any { item ->
-                                item is Innertube.SongItem || item is Innertube.AlbumItem ||
-                                    item is Innertube.ArtistItem || item is Innertube.PlaylistItem
-                            }
-                        }
-                        sections = (sections + nextPage.sections.filter(supported))
+                        // Keep every section returned by MetroList's Home continuation.
+                        // Item support is handled by the shelf renderer, not by dropping server shelves.
+                        sections = (sections + nextPage.sections)
                             .distinctBy(it.vfsfitvnm.innertube.requests.MusicBrowseSection::identityKey)
                         homeContinuation = nextPage.continuation
                     } else {
