@@ -151,19 +151,46 @@ private fun readShelfContinuation(element: JsonElement): String? =
         }.getOrNull()
     }
 
-/** Home uses a section-list continuation, separate from each shelf's song continuation. */
+/** Home uses a section-list continuation, separate from each shelf's song continuation.
+ * Prefer the exact MetroList response path. A recursive first-match can accidentally
+ * select a nested/secondary section list and silently stop Home pagination after 2-3 shelves.
+ */
 private fun readPageContinuation(root: JsonElement): String? {
+    fun continuationFrom(sectionList: JsonObject?): String? {
+        val continuations = sectionList?.get("continuations") as? JsonArray ?: return null
+        return continuations.firstNotNullOfOrNull { entry ->
+            val obj = entry as? JsonObject ?: return@firstNotNullOfOrNull null
+            val next = obj["nextContinuationData"] as? JsonObject
+            val reload = obj["reloadContinuationData"] as? JsonObject
+            readText(next?.get("continuation")) ?: readText(reload?.get("continuation"))
+        }
+    }
+
+    // Initial Home response: contents.singleColumnBrowseResultsRenderer.tabs[0]
+    // .tabRenderer.content.sectionListRenderer (same path as MetroList YouTube.home()).
+    val initialSectionList = runCatching {
+        val contents = root.jsonObject["contents"]?.jsonObject
+        val singleColumn = contents?.get("singleColumnBrowseResultsRenderer")?.jsonObject
+        val firstTab = singleColumn?.get("tabs")?.jsonArray?.firstOrNull()?.jsonObject
+        val tabRenderer = firstTab?.get("tabRenderer")?.jsonObject
+        val content = tabRenderer?.get("content")?.jsonObject
+        content?.get("sectionListRenderer")?.jsonObject
+    }.getOrNull()
+    continuationFrom(initialSectionList)?.let { return it }
+
+    // Continuation response: continuationContents.sectionListContinuation.
+    val continuationSectionList = runCatching {
+        root.jsonObject["continuationContents"]?.jsonObject
+            ?.get("sectionListContinuation")?.jsonObject
+    }.getOrNull()
+    continuationFrom(continuationSectionList)?.let { return it }
+
+    // Tolerant fallback for alternate YouTube response wrappers.
     val sectionList = root.descendants().mapNotNull { node ->
         val obj = node as? JsonObject ?: return@mapNotNull null
         (obj["sectionListRenderer"] ?: obj["sectionListContinuation"]) as? JsonObject
-    }.firstOrNull() ?: return null
-    val continuations = sectionList["continuations"] as? JsonArray ?: return null
-    return continuations.firstNotNullOfOrNull { entry ->
-        val obj = entry as? JsonObject ?: return@firstNotNullOfOrNull null
-        val next = obj["nextContinuationData"] as? JsonObject
-        val reload = obj["reloadContinuationData"] as? JsonObject
-        readText(next?.get("continuation")) ?: readText(reload?.get("continuation"))
-    }
+    }.firstOrNull()
+    return continuationFrom(sectionList)
 }
 
 /** MetroList reads titles from the shelf's typed header renderers, not only shelf.title. */
