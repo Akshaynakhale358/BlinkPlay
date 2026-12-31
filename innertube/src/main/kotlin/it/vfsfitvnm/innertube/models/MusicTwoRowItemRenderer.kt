@@ -4,9 +4,8 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 
 /**
- * MetroList-compatible two-row renderer.
- * YouTube Music uses this renderer for songs, videos, albums, playlists,
- * artists, podcasts, user channels and episodes in Home/Explore shelves.
+ * MetroList-compatible two-row renderer used by Home and Explore shelves.
+ * Unknown optional renderer fields must not cause the entire card to be discarded.
  */
 @Serializable
 data class MusicTwoRowItemRenderer(
@@ -21,8 +20,11 @@ data class MusicTwoRowItemRenderer(
     private val pageType: String?
         get() = navigationEndpoint?.browseEndpoint?.type
 
+    // MetroList treats both watch and watch-playlist endpoints as playable rows.
     val isSong: Boolean
-        get() = navigationEndpoint?.watchEndpoint?.videoId?.isNotBlank() == true
+        get() = navigationEndpoint?.let {
+            it.watchEndpoint != null || it.watchPlaylistEndpoint != null
+        } == true
 
     val isPlaylist: Boolean
         get() = pageType == "MUSIC_PAGE_TYPE_PLAYLIST"
@@ -32,7 +34,8 @@ data class MusicTwoRowItemRenderer(
             pageType == "MUSIC_PAGE_TYPE_AUDIOBOOK"
 
     val isArtist: Boolean
-        get() = pageType == "MUSIC_PAGE_TYPE_ARTIST"
+        get() = pageType == "MUSIC_PAGE_TYPE_ARTIST" ||
+            pageType == "MUSIC_PAGE_TYPE_LIBRARY_ARTIST"
 
     val isPodcast: Boolean
         get() = pageType == "MUSIC_PAGE_TYPE_PODCAST_SHOW_DETAIL_PAGE"
