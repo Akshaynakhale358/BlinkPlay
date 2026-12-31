@@ -150,6 +150,23 @@ private fun readShelfContinuation(element: JsonElement): String? =
         }.getOrNull()
     }
 
+/** MetroList reads titles from the shelf's typed header renderers, not only shelf.title. */
+private fun readShelfTitle(shelf: JsonObject): String? {
+    val header = runCatching { shelf["header"]?.jsonObject }.getOrNull()
+    val headerTitle = sequenceOf(
+        "musicCarouselShelfBasicHeaderRenderer",
+        "musicImmersiveCarouselShelfBasicHeaderRenderer",
+        "musicImmersiveCarouselShelfHeaderRenderer",
+        "gridHeaderRenderer",
+        "musicCardShelfHeaderBasicRenderer"
+    ).mapNotNull { key ->
+        runCatching { header?.get(key)?.jsonObject?.get("title") }.getOrNull()
+    }.firstNotNullOfOrNull(::readText)
+    return readText(shelf["title"])
+        ?: headerTitle
+        ?: readText(shelf["strapline"])
+}
+
 /** Read the same shelf destination shapes handled by MetroList's response parser. */
 private fun readShelfEndpoint(shelf: JsonObject): Pair<String?, String?> {
     fun endpointFromTitle(value: JsonElement?): JsonElement? = runCatching {
@@ -274,15 +291,21 @@ private fun parseBrowseSections(root: JsonElement): List<MusicBrowseSection> {
         val shelfElement = content["musicShelfRenderer"] ?: content["musicPlaylistShelfRenderer"]
         if (shelfElement != null) {
             val shelf = shelfElement as? JsonObject
-            val title = readText(shelf?.get("title"))
-                ?: readText(shelf?.get("header"))
-                ?: readText(shelf?.get("strapline"))
+            val title = shelf?.let(::readShelfTitle)
             val (browseId, params) = shelf?.let(::readShelfEndpoint) ?: (null to null)
             val items = (shelf?.get("contents") ?: shelf?.get("items"))
                 ?.let { runCatching { it.jsonArray }.getOrNull() }
                 .orEmpty().mapNotNull(::parseBrowseItem).distinctBy(Innertube.Item::key)
-            if (!title.isNullOrBlank() && items.isNotEmpty()) {
-                return@mapNotNull MusicBrowseSection(title, browseId, params, items, readShelfContinuation(shelfElement))
+            // MetroList retains valid untitled shelves; dropping them made the entire feed
+            // appear empty whenever YouTube moved a title into a typed header renderer.
+            if (items.isNotEmpty()) {
+                return@mapNotNull MusicBrowseSection(
+                    title = title?.takeIf(String::isNotBlank) ?: "Music",
+                    browseId,
+                    params,
+                    items,
+                    readShelfContinuation(shelfElement)
+                )
             }
         }
 
