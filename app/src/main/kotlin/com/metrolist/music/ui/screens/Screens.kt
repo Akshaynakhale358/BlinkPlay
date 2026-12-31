@@ -31,6 +31,41 @@ sealed class Screens(
         route = "search_input"
     )
 
+    object Songs : Screens(
+        titleId = R.string.filter_songs,
+        iconIdInactive = R.drawable.music_note,
+        iconIdActive = R.drawable.music_note,
+        route = "songs"
+    )
+
+    object Albums : Screens(
+        titleId = R.string.filter_albums,
+        iconIdInactive = R.drawable.album,
+        iconIdActive = R.drawable.album,
+        route = "albums"
+    )
+
+    object Artists : Screens(
+        titleId = R.string.filter_artists,
+        iconIdInactive = R.drawable.artist,
+        iconIdActive = R.drawable.artist,
+        route = "artists"
+    )
+
+    object Playlists : Screens(
+        titleId = R.string.filter_playlists,
+        iconIdInactive = R.drawable.playlist_play,
+        iconIdActive = R.drawable.playlist_play,
+        route = "playlists"
+    )
+
+    object Podcasts : Screens(
+        titleId = R.string.filter_podcasts,
+        iconIdInactive = R.drawable.music_note,
+        iconIdActive = R.drawable.music_note,
+        route = "podcasts"
+    )
+
     object ListenTogether : Screens(
         titleId = R.string.together,
         iconIdInactive = R.drawable.group_outlined,
@@ -46,6 +81,6 @@ sealed class Screens(
     )
 
     companion object {
-        val MainScreens = listOf(Home, Search, ListenTogether, Library)
+        val MainScreens = listOf(Home, Search, Songs, Albums, Artists, Playlists, Podcasts)
     }
 }
