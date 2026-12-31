@@ -678,6 +678,10 @@ private fun toMusicItem(renderer: MusicTwoRowItemRenderer): Innertube.Item? {
         renderer.isPlaylist -> Innertube.PlaylistItem.from(renderer)
         renderer.isAlbum -> Innertube.AlbumItem.from(renderer)
         renderer.isArtist -> Innertube.ArtistItem.from(renderer)
+        // MetroList Home also includes podcast-show cards in carousel shelves.
+        // BlinkPlay keeps its existing Podcast page, so represent a Home podcast
+        // card as a browse-backed collection card instead of dropping its entire shelf.
+        renderer.isPodcast -> Innertube.PlaylistItem.from(renderer)
         // Some WEB_REMIX responses omit pageType. Preserve the valid endpoint
         // fallback only after the explicit MetroList page-type checks.
         renderer.navigationEndpoint?.browseEndpoint?.browseId?.startsWith("MPRE") == true ->
