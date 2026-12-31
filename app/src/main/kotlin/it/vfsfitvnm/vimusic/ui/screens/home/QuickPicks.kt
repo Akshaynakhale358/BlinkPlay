@@ -156,9 +156,8 @@ fun QuickPicks(
             // Never substitute Explore/search-generated categories when Home is empty.
             val home = result?.sections.orEmpty()
             homeContinuation = result?.continuation
-            val fresh = home.distinctBy(
-                it.vfsfitvnm.innertube.requests.MusicBrowseSection::identityKey
-            )
+            // Match MetroList: keep all Home carousel sections in server order.
+            val fresh = home
             if (fresh.isNotEmpty()) {
                 sections = fresh
                 loadErrorMessage = ""
@@ -200,8 +199,8 @@ fun QuickPicks(
                     if (nextPage != null) {
                         // Keep every section returned by MetroList's Home continuation.
                         // Item support is handled by the shelf renderer, not by dropping server shelves.
-                        sections = (sections + nextPage.sections)
-                            .distinctBy(it.vfsfitvnm.innertube.requests.MusicBrowseSection::identityKey)
+                        // Home continuation appends every shelf exactly as returned.
+                        sections = sections + nextPage.sections
                         homeContinuation = nextPage.continuation
                     } else {
                         homeContinuation = null
