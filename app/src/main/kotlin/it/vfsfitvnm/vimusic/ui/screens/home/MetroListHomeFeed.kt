@@ -64,11 +64,11 @@ internal fun MetroListHomeFeed(
     var editingHomeSections by remember { mutableStateOf(false) }
     // Use a content-aware key so same-titled Home shelves remain independent,
     // matching MetroList's behavior of retaining each server carousel.
-    val sectionKey: (MusicBrowseSection) -> String = MusicBrowseSection::identityKey
+    val sectionIdentityKey: (MusicBrowseSection) -> String = MusicBrowseSection::identityKey
     val visibleSections = remember(sections, hiddenSectionKeys, savedSectionOrder) {
-        sections.filterNot { sectionKey(it) in hiddenSectionKeys }
+        sections.filterNot { sectionIdentityKey(it) in hiddenSectionKeys }
             .sortedBy { section ->
-                val position = savedSectionOrder.indexOf(sectionKey(section))
+                val position = savedSectionOrder.indexOf(sectionIdentityKey(section))
                 if (position < 0) Int.MAX_VALUE else position
             }
     }
@@ -281,7 +281,7 @@ internal fun MetroListHomeFeed(
                             style = typography.s.semiBold,
                             modifier = Modifier.clickable {
                                 hiddenSectionsPreference.value =
-                                    (hiddenSectionKeys + sectionKey(section)).joinToString("|||")
+                                    (hiddenSectionKeys + sectionIdentityKey(section)).joinToString("|||")
                             }.padding(start = 10.dp, top = 3.dp, bottom = 3.dp)
                         )
                         BasicText(
@@ -289,7 +289,7 @@ internal fun MetroListHomeFeed(
                             style = typography.s.semiBold,
                             modifier = Modifier.clickable {
                                 val current = visibleSections.map(sectionKey).toMutableList()
-                                val position = current.indexOf(sectionKey(section))
+                                val position = current.indexOf(sectionIdentityKey(section))
                                 if (position > 0) {
                                     val previous = current[position - 1]
                                     current[position - 1] = current[position]
@@ -303,7 +303,7 @@ internal fun MetroListHomeFeed(
                             style = typography.s.semiBold,
                             modifier = Modifier.clickable {
                                 val current = visibleSections.map(sectionKey).toMutableList()
-                                val position = current.indexOf(sectionKey(section))
+                                val position = current.indexOf(sectionIdentityKey(section))
                                 if (position >= 0 && position < current.lastIndex) {
                                     val next = current[position + 1]
                                     current[position + 1] = current[position]
@@ -386,7 +386,7 @@ internal fun MetroListHomeFeed(
                     }
                 }
                 if (!section.continuation.isNullOrBlank()) {
-                    val sectionKey = "${section.title}|${section.browseId.orEmpty()}|${section.params.orEmpty()}"
+                    val sectionKey = sectionIdentityKey(section)
                     BasicText(
                         text = if (sectionKey in loadingSectionKeys) "LOADING…" else "LOAD MORE",
                         style = typography.s.semiBold,
