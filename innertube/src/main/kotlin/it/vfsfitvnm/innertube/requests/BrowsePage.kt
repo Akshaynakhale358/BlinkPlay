@@ -316,7 +316,7 @@ private fun parseBrowseItem(element: JsonElement): Innertube.Item? {
     if (responsive != null) {
         val renderer = runCatching {
             browseResponseJson.decodeFromJsonElement(
-                it.vfsfitvnm.innertube.models.MusicResponsiveListItemRenderer.serializer(),
+                MusicResponsiveListItemRenderer.serializer(),
                 responsive
             )
         }.getOrNull()
