@@ -20,8 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import it.vfsfitvnm.innertube.Innertube
-import it.vfsfitvnm.innertube.requests.musicHomePage
-import it.vfsfitvnm.innertube.requests.musicExplorePage
+import it.vfsfitvnm.innertube.requests.musicDiscovery
 import it.vfsfitvnm.vimusic.LocalPlayerServiceBinder
 import it.vfsfitvnm.vimusic.ui.components.LocalMenuState
 import it.vfsfitvnm.vimusic.ui.components.ShimmerHost
@@ -60,21 +59,16 @@ fun HomeSongs(
         isLoading = sections.isEmpty()
         loadError = null
         try {
-            // MetroList Home + Explore feeds supply live category names, order,
-            // artwork and browse destinations. Fetch both independently so one
-            // unavailable endpoint never suppresses the other.
+            // Use the exact same shared MetroList feed loader as Quick Picks.
+            // Songs displays Explore categories; Home is only the fallback if
+            // YouTube Music temporarily omits the Explore response.
             val fresh = withContext(Dispatchers.IO) {
-                // Songs tab follows MetroList Explore categories. Home is used only
-                // as a fallback when Explore is temporarily unavailable.
-                val explore = Innertube.musicExplorePage()?.getOrNull()
-                val sourceSections = explore?.sections?.takeIf { it.isNotEmpty() }
-                    ?: Innertube.musicHomePage()?.getOrNull()?.sections.orEmpty()
-                sourceSections.filter { section ->
-                    section.items.any { item ->
-                        item is Innertube.SongItem || item is Innertube.AlbumItem ||
-                            item is Innertube.ArtistItem || item is Innertube.PlaylistItem
-                    }
-                }.distinctBy { listOf(it.title, it.browseId, it.params) }
+                val discovery = Innertube.musicDiscovery(forceRefresh = refreshToken > 0)
+                    ?.getOrElse { throw it }
+                val sourceSections = discovery?.explore?.sections
+                    ?.takeIf { it.isNotEmpty() }
+                    ?: discovery?.home?.sections.orEmpty()
+                sourceSections.distinctBy { listOf(it.title, it.browseId, it.params) }
             }
             if (fresh.isNotEmpty()) {
                 sections = fresh.distinctBy { listOf(it.title, it.browseId, it.params) }
