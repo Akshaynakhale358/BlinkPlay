@@ -40,6 +40,7 @@ import it.vfsfitvnm.innertube.models.bodies.SearchBody
 import it.vfsfitvnm.innertube.requests.searchPage
 import it.vfsfitvnm.innertube.requests.musicHomePage
 import it.vfsfitvnm.innertube.requests.musicExplorePage
+import it.vfsfitvnm.innertube.requests.browseSection
 import it.vfsfitvnm.innertube.utils.from
 import it.vfsfitvnm.vimusic.R
 import it.vfsfitvnm.vimusic.ui.components.ShimmerHost
@@ -57,6 +58,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.runtime.mutableIntStateOf
 
 @ExperimentalFoundationApi
@@ -81,11 +83,6 @@ fun HomeArtistList(
     )
     var selectedCategory by remember { mutableStateOf("All") }
     var refreshToken by remember { mutableIntStateOf(0) }
-    var previouslyShownArtistKeys by remember { mutableStateOf<Set<String>>(emptySet()) }
-    val refreshSearchPhrases = listOf("latest new music artists", "recently trending singers", "new and emerging music artists")
-    val refreshSearchPhrase = refreshSearchPhrases[refreshToken.mod(refreshSearchPhrases.size)]
-    // Rotate the search phrase on every manual refresh to request a different result set.
-    val queries = categories.first { it.first == selectedCategory }.second
     val gridState = rememberLazyGridState()
     LaunchedEffect(homeResetKey) {
         if (homeResetKey > 0) {
@@ -102,9 +99,10 @@ fun HomeArtistList(
     )
 
     var artists by remember(selectedCategory) { mutableStateOf<List<Innertube.ArtistItem>>(emptyList()) }
-    var continuation by remember(selectedCategory, refreshToken) { mutableStateOf<String?>(null) }
-    var queryIndex by remember(selectedCategory, refreshToken) { mutableIntStateOf(0) }
+    var browseSections by remember(selectedCategory, refreshToken) { mutableStateOf<List<it.vfsfitvnm.innertube.requests.MusicBrowseSection>>(emptyList()) }
+    var loadedBrowseKeys by remember(selectedCategory, refreshToken) { mutableStateOf<Set<String>>(emptySet()) }
     var loading by remember(selectedCategory, refreshToken) { mutableStateOf(false) }
+    var loadingMore by remember(selectedCategory, refreshToken) { mutableStateOf(false) }
     var finished by remember(selectedCategory, refreshToken) { mutableStateOf(false) }
 
     LaunchedEffect(selectedCategory, refreshToken, gridState) {
@@ -138,19 +136,15 @@ fun HomeArtistList(
                         section.title.contains(term, ignoreCase = true)
                     })
             }
-            val fromFeed = matchingSections.flatMap { section ->
+            val chosenSections = matchingSections.ifEmpty {
+                feedSections.filter { section -> section.items.any { it is Innertube.ArtistItem } }
+            }
+            browseSections = chosenSections.filter { !it.browseId.isNullOrBlank() }
+            loadedBrowseKeys = emptySet()
+            artists = chosenSections.flatMap { section ->
                 section.items.filterIsInstance<Innertube.ArtistItem>()
             }.distinctBy { it.info?.endpoint?.browseId ?: it.key }
-            artists = fromFeed
-            previouslyShownArtistKeys = previouslyShownArtistKeys + fromFeed.map { it.key }
             finished = true
-            if (fromFeed.isEmpty()) {
-                // Keep the category usable when a regional feed has no dedicated artist shelf.
-                // This fallback still uses MetroList's server browse response, not keyword search.
-                artists = feedSections.flatMap { section ->
-                    section.items.filterIsInstance<Innertube.ArtistItem>()
-                }.distinctBy { it.info?.endpoint?.browseId ?: it.key }
-            }
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (_: Exception) {
@@ -158,6 +152,40 @@ fun HomeArtistList(
         } finally {
             loading = false
         }
+    }
+
+    LaunchedEffect(gridState, selectedCategory, refreshToken) {
+        snapshotFlow { gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }
+            .distinctUntilChanged()
+            .collect { lastVisible ->
+                if (!loading && !loadingMore && artists.isNotEmpty() && lastVisible >= artists.size - 4) {
+                    val nextSection = browseSections.firstOrNull { section ->
+                        "${section.browseId}|${section.params.orEmpty()}" !in loadedBrowseKeys
+                    }
+                    if (nextSection != null) {
+                        val key = "${nextSection.browseId}|${nextSection.params.orEmpty()}"
+                        loadedBrowseKeys = loadedBrowseKeys + key
+                        loadingMore = true
+                        try {
+                            val page = withContext(Dispatchers.IO) {
+                                Innertube.browseSection(nextSection, indiaContext).getOrNull()
+                            }
+                            val more = page?.sections.orEmpty().flatMap { section ->
+                                section.items.filterIsInstance<Innertube.ArtistItem>()
+                            }
+                            if (more.isNotEmpty()) {
+                                artists = (artists + more).distinctBy { it.info?.endpoint?.browseId ?: it.key }
+                            }
+                        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            // Existing feed remains available if a server shelf cannot be expanded.
+                        } finally {
+                            loadingMore = false
+                        }
+                    }
+                }
+            }
     }
 
     @OptIn(ExperimentalMaterial3Api::class)
@@ -238,10 +266,10 @@ fun HomeArtistList(
                             }
                     )
                 }
-                if (loading || !finished) {
+                if (loading || loadingMore || !finished) {
                     item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
                         BasicText(
-                            text = if (loading) "Loading more artists..." else "Scroll to load more artists",
+                            text = if (loading || loadingMore) "Loading more artists..." else "Scroll to load more artists",
                             style = typography.xs,
                             modifier = Modifier.padding(16.dp)
                         )
