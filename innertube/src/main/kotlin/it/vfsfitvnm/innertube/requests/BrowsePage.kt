@@ -43,7 +43,19 @@ data class MusicBrowseSection(
     val params: String?,
     val items: List<Innertube.Item>,
     val continuation: String?,
-)
+) {
+    /**
+     * Shelves without a browse endpoint are still distinct server sections.
+     * Keying those only by their fallback title ("Music") collapsed unrelated
+     * Home categories into a single shelf.
+     */
+    val identityKey: String
+        get() = if (browseId != null || params != null) {
+            "endpoint|$title|\${browseId.orEmpty()}|\${params.orEmpty()}"
+        } else {
+            "content|$title|\${items.firstOrNull()?.key.orEmpty()}"
+        }
+}
 
 data class MusicBrowsePage(
     val title: String?,
@@ -62,7 +74,7 @@ data class MusicDiscovery(
 ) {
     val sections: List<MusicBrowseSection>
         get() = (home?.sections.orEmpty() + explore?.sections.orEmpty())
-            .distinctBy { listOf(it.title, it.browseId, it.params) }
+            .distinctBy(MusicBrowseSection::identityKey)
 }
 
 private val browseResponseJson = Json {
@@ -397,7 +409,7 @@ private fun parseBrowseSections(root: JsonElement): List<MusicBrowseSection> {
 
         null
     }
-        .distinctBy { listOf(it.title, it.browseId, it.params) }
+        .distinctBy(MusicBrowseSection::identityKey)
 }
 
 /**
