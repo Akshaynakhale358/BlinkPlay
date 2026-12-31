@@ -52,6 +52,8 @@ import it.vfsfitvnm.vimusic.ui.styling.LocalAppearance
 import it.vfsfitvnm.vimusic.ui.styling.px
 import it.vfsfitvnm.vimusic.utils.semiBold
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.collect
@@ -112,9 +114,9 @@ fun HomeArtistList(
             // Use the same live Home/Explore browse feeds as MetroList. The server
             // defines the artist shelves and their order; BlinkPlay only renders them.
             val pages = withContext(Dispatchers.IO) {
-                kotlinx.coroutines.coroutineScope {
-                    val home = kotlinx.coroutines.async { Innertube.musicHomePage(indiaContext)?.getOrNull() }
-                    val explore = kotlinx.coroutines.async { Innertube.musicExplorePage(indiaContext)?.getOrNull() }
+                coroutineScope {
+                    val home = async { Innertube.musicHomePage(indiaContext)?.getOrNull() }
+                    val explore = async { Innertube.musicExplorePage(indiaContext)?.getOrNull() }
                     listOfNotNull(home.await(), explore.await())
                 }
             }
