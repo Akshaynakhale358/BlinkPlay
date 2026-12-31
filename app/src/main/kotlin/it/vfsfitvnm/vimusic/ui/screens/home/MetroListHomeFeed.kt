@@ -142,12 +142,13 @@ internal fun MetroListHomeFeed(
                         style = typography.s.semiBold,
                         modifier = Modifier.weight(1f)
                     )
-                    if (!section.browseId.isNullOrBlank()) {
+                    val categoryBrowseId = section.browseId
+                    if (!categoryBrowseId.isNullOrBlank()) {
                         BasicText(
                             text = "VIEW ALL",
                             style = typography.s.semiBold,
                             modifier = Modifier
-                                .clickable { onCategoryClick(section.browseId, section.params) }
+                                .clickable { onCategoryClick(categoryBrowseId, section.params) }
                                 .padding(start = 12.dp, top = 3.dp, bottom = 3.dp)
                         )
                     }
