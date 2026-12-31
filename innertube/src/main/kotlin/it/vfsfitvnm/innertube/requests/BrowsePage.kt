@@ -176,7 +176,12 @@ private fun readShelfEndpoint(shelf: JsonObject): Pair<String?, String?> {
 }
 
 private fun parseBrowseItem(element: JsonElement): Innertube.Item? {
-    val obj = element as? JsonObject ?: return null
+    // MetroList unwraps renderer wrappers before parsing. YouTube sometimes inserts
+    // additional item wrappers, so search this item subtree for the first supported renderer.
+    val obj = element.descendants().mapNotNull { it as? JsonObject }.firstOrNull { candidate ->
+        candidate.containsKey("musicResponsiveListItemRenderer") ||
+            candidate.containsKey("musicTwoRowItemRenderer")
+    } ?: return null
     val responsive = obj["musicResponsiveListItemRenderer"]
     if (responsive != null) {
         val renderer = runCatching {
@@ -243,7 +248,7 @@ private fun parseBrowseSections(root: JsonElement): List<MusicBrowseSection> {
             }.getOrNull()
             val (browseId, params) = readBrowseEndpoint(moreButtonEndpoint ?: titleEndpoint)
                 .let { pair -> if (pair.first != null || pair.second != null) pair else readShelfEndpoint(carousel ?: content) }
-            val items = carousel?.get("contents")
+            val items = (carousel?.get("contents") ?: carousel?.get("items"))
                 ?.let { runCatching { it.jsonArray }.getOrNull() }
                 .orEmpty().mapNotNull(::parseBrowseItem).distinctBy(Innertube.Item::key)
             if (!title.isNullOrBlank() && items.isNotEmpty()) {
@@ -273,7 +278,8 @@ private fun parseBrowseSections(root: JsonElement): List<MusicBrowseSection> {
                 ?: readText(shelf?.get("header"))
                 ?: readText(shelf?.get("strapline"))
             val (browseId, params) = shelf?.let(::readShelfEndpoint) ?: (null to null)
-            val items = shelf?.get("contents")?.let { runCatching { it.jsonArray }.getOrNull() }
+            val items = (shelf?.get("contents") ?: shelf?.get("items"))
+                ?.let { runCatching { it.jsonArray }.getOrNull() }
                 .orEmpty().mapNotNull(::parseBrowseItem).distinctBy(Innertube.Item::key)
             if (!title.isNullOrBlank() && items.isNotEmpty()) {
                 return@mapNotNull MusicBrowseSection(title, browseId, params, items, readShelfContinuation(shelfElement))
@@ -289,7 +295,8 @@ private fun parseBrowseSections(root: JsonElement): List<MusicBrowseSection> {
             val title = readText(gridHeader?.get("title"))
                 ?: readText(grid?.get("title"))
                 ?: readText(header?.get("title"))
-            val items = grid?.get("items")?.let { runCatching { it.jsonArray }.getOrNull() }
+            val items = (grid?.get("items") ?: grid?.get("contents"))
+                ?.let { runCatching { it.jsonArray }.getOrNull() }
                 .orEmpty().mapNotNull(::parseBrowseItem).distinctBy(Innertube.Item::key)
             if (!title.isNullOrBlank() && items.isNotEmpty()) {
                 val (browseId, params) = grid?.let(::readShelfEndpoint) ?: (null to null)
