@@ -551,11 +551,22 @@ suspend fun Innertube.browseSection(
     )?.map { it } ?: Result.success(null)
 }
 
-private fun toMusicItem(renderer: MusicTwoRowItemRenderer): Innertube.Item? =
-    Innertube.SongItem.from(renderer)
-        ?: Innertube.PlaylistItem.from(renderer)
-        ?: Innertube.AlbumItem.from(renderer)
-        ?: Innertube.ArtistItem.from(renderer)
+private fun toMusicItem(renderer: MusicTwoRowItemRenderer): Innertube.Item? {
+    // Match MetroList's renderer classification. Do not try generic browse adapters
+    // in sequence: each adapter can accept the same browse endpoint and silently
+    // turn an Artist/Album into a Playlist.
+    return when {
+        renderer.isSong -> Innertube.SongItem.from(renderer)
+        renderer.isPlaylist -> Innertube.PlaylistItem.from(renderer)
+        renderer.isAlbum -> Innertube.AlbumItem.from(renderer)
+        renderer.isArtist -> Innertube.ArtistItem.from(renderer)
+        // Some WEB_REMIX responses omit pageType. Preserve the valid endpoint
+        // fallback only after the explicit MetroList page-type checks.
+        renderer.navigationEndpoint?.browseEndpoint?.browseId?.startsWith("MPRE") == true ->
+            Innertube.AlbumItem.from(renderer)
+        else -> null
+    }
+}
 
 private const val MUSIC_HOME_BROWSE_ID = "FEmusic_home"
 private const val MUSIC_EXPLORE_BROWSE_ID = "FEmusic_explore"
