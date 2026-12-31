@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.items as gridItems
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -134,7 +135,8 @@ internal fun MetroListHomeFeed(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth().height(songThumbnailSizeDp * 2 + 64.dp)
             ) {
-                gridItems(speedDialItems, key = { "speed_dial_" + it.key }) { item ->
+                itemsIndexed(speedDialItems, key = { _, item -> "speed_dial_" + item.key }) { itemIndex, item ->
+                    Column {
                     when (item) {
                         is Innertube.SongItem -> SongCard(
                             song = item,
@@ -173,6 +175,42 @@ internal fun MetroListHomeFeed(
                             }
                         )
                         else -> Unit
+                    }
+                    if (editingSpeedDial && item.key in pinnedKeys) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            BasicText(
+                                text = "MOVE LEFT",
+                                style = typography.s.semiBold,
+                                modifier = Modifier.clickable {
+                                    val position = pinnedKeys.indexOf(item.key)
+                                    if (position > 0) {
+                                        val reordered = pinnedKeys.toMutableList()
+                                        val previous = reordered[position - 1]
+                                        reordered[position - 1] = reordered[position]
+                                        reordered[position] = previous
+                                        pinnedKeysPreference.value = reordered.joinToString("|||")
+                                    }
+                                }.padding(vertical = 6.dp)
+                            )
+                            BasicText(
+                                text = "MOVE RIGHT",
+                                style = typography.s.semiBold,
+                                modifier = Modifier.clickable {
+                                    val position = pinnedKeys.indexOf(item.key)
+                                    if (position >= 0 && position < pinnedKeys.lastIndex) {
+                                        val reordered = pinnedKeys.toMutableList()
+                                        val next = reordered[position + 1]
+                                        reordered[position + 1] = reordered[position]
+                                        reordered[position] = next
+                                        pinnedKeysPreference.value = reordered.joinToString("|||")
+                                    }
+                                }.padding(vertical = 6.dp)
+                            )
+                        }
+                    }
                     }
                 }
             }
