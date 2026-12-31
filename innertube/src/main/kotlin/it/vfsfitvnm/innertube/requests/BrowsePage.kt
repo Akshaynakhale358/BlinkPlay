@@ -203,7 +203,7 @@ private fun parseShelfItems(element: JsonElement?): List<Innertube.Item> {
         if (obj.containsKey("musicResponsiveListItemRenderer") ||
             obj.containsKey("musicTwoRowItemRenderer")
         ) parseBrowseItem(obj) else null
-    }.distinctBy(Innertube.Item::key)
+    }.distinctBy(Innertube.Item::key).toList()
 }
 
 private fun parseBrowseItem(element: JsonElement): Innertube.Item? {
