@@ -197,7 +197,6 @@ fun AlbumScreen(browseId: String) {
                             )
                         }
                     )
-                    }
                 }
             }
 
