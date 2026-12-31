@@ -38,6 +38,8 @@ import it.vfsfitvnm.innertube.models.Context
 import it.vfsfitvnm.innertube.models.bodies.ContinuationBody
 import it.vfsfitvnm.innertube.models.bodies.SearchBody
 import it.vfsfitvnm.innertube.requests.searchPage
+import it.vfsfitvnm.innertube.requests.musicHomePage
+import it.vfsfitvnm.innertube.requests.musicExplorePage
 import it.vfsfitvnm.innertube.utils.from
 import it.vfsfitvnm.vimusic.R
 import it.vfsfitvnm.vimusic.ui.components.ShimmerHost
@@ -104,65 +106,56 @@ fun HomeArtistList(
     var finished by remember(selectedCategory, refreshToken) { mutableStateOf(false) }
 
     LaunchedEffect(selectedCategory, refreshToken, gridState) {
-        snapshotFlow { gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }
-            .collect { lastVisible ->
-                if (loading || finished || lastVisible < artists.size - 4) return@collect
-                loading = true
-                try {
-                    withContext(Dispatchers.IO) {
-                        var attempts = 0
-                        while (attempts < 20 && !finished) {
-                            val query = queries.getOrNull(queryIndex)
-                            if (query == null) {
-                                finished = true
-                                break
-                            }
-                            val token = continuation
-                            val result = if (token == null) {
-                                Innertube.searchPage(
-                                    body = SearchBody(context = indiaContext, query = "$refreshSearchPhrase $query", params = Innertube.SearchFilter.Artist.value),
-                                    fromMusicShelfRendererContent = Innertube.ArtistItem::from
-                                )
-                            } else {
-                                Innertube.searchPage(
-                                    body = ContinuationBody(context = indiaContext, continuation = token),
-                                    fromMusicShelfRendererContent = Innertube.ArtistItem::from
-                                )
-                            }
-                            val page = result?.getOrNull()
-                            val incoming = page?.items.orEmpty()
-                            val known = artists.mapTo(mutableSetOf()) { it.key }
-                            val newItems = incoming.filter { known.add(it.key) && it.key !in previouslyShownArtistKeys }
-                            previouslyShownArtistKeys = previouslyShownArtistKeys + newItems.map { it.key }
-                            if (newItems.isNotEmpty()) {
-                                artists = artists + newItems
-                            }
-
-                            val nextContinuation = page?.continuation
-                            if (page == null || nextContinuation == null || nextContinuation == token) {
-                                // A failed, exhausted, or repeated page must not strand this category.
-                                queryIndex += 1
-                                continuation = null
-                            } else {
-                                continuation = nextContinuation
-                            }
-                            if (page == null && queryIndex >= queries.size) finished = true
-                            attempts += 1
-                            if (newItems.isNotEmpty()) break
-                        }
-                        if (queryIndex >= queries.size && continuation == null) finished = true
-                    }
-                } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                    throw cancelled
-                } catch (_: Exception) {
-                    // Keep already loaded artists visible and allow a fresh category retry.
-                    queryIndex = (queryIndex + 1).coerceAtMost(queries.size)
-                    continuation = null
-                    if (queryIndex >= queries.size) finished = true
-                } finally {
-                    loading = false
+        loading = true
+        finished = false
+        try {
+            // Use the same live Home/Explore browse feeds as MetroList. The server
+            // defines the artist shelves and their order; BlinkPlay only renders them.
+            val pages = withContext(Dispatchers.IO) {
+                kotlinx.coroutines.coroutineScope {
+                    val home = kotlinx.coroutines.async { Innertube.musicHomePage(indiaContext)?.getOrNull() }
+                    val explore = kotlinx.coroutines.async { Innertube.musicExplorePage(indiaContext)?.getOrNull() }
+                    listOfNotNull(home.await(), explore.await())
                 }
             }
+            val feedSections = pages.flatMap { it.sections }
+                .distinctBy { listOf(it.title, it.browseId, it.params) }
+            val categoryTerms = when (selectedCategory) {
+                "Hindi", "Bollywood" -> listOf("hindi", "bollywood")
+                "Marathi" -> listOf("marathi")
+                "Punjabi" -> listOf("punjabi")
+                "Tamil" -> listOf("tamil")
+                "Telugu" -> listOf("telugu")
+                "South Indian" -> listOf("south", "tamil", "telugu", "malayalam", "kannada")
+                "English" -> listOf("english", "international", "global")
+                else -> emptyList()
+            }
+            val matchingSections = feedSections.filter { section ->
+                section.items.any { it is Innertube.ArtistItem } &&
+                    (categoryTerms.isEmpty() || categoryTerms.any { term ->
+                        section.title.contains(term, ignoreCase = true)
+                    })
+            }
+            val fromFeed = matchingSections.flatMap { section ->
+                section.items.filterIsInstance<Innertube.ArtistItem>()
+            }.distinctBy { it.info?.endpoint?.browseId ?: it.key }
+            artists = fromFeed
+            previouslyShownArtistKeys = previouslyShownArtistKeys + fromFeed.map { it.key }
+            finished = true
+            if (fromFeed.isEmpty()) {
+                // Keep the category usable when a regional feed has no dedicated artist shelf.
+                // This fallback still uses MetroList's server browse response, not keyword search.
+                artists = feedSections.flatMap { section ->
+                    section.items.filterIsInstance<Innertube.ArtistItem>()
+                }.distinctBy { it.info?.endpoint?.browseId ?: it.key }
+            }
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            finished = true
+        } finally {
+            loading = false
+        }
     }
 
     @OptIn(ExperimentalMaterial3Api::class)
