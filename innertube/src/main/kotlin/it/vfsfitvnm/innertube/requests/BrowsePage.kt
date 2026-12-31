@@ -13,6 +13,9 @@ import it.vfsfitvnm.innertube.models.GridRenderer
 import it.vfsfitvnm.innertube.models.MusicCarouselShelfRenderer
 import it.vfsfitvnm.innertube.models.MusicShelfRenderer
 import it.vfsfitvnm.innertube.models.MusicTwoRowItemRenderer
+import it.vfsfitvnm.innertube.models.MusicResponsiveListItemRenderer
+import it.vfsfitvnm.innertube.models.NavigationEndpoint
+import it.vfsfitvnm.innertube.models.Thumbnail
 import it.vfsfitvnm.innertube.models.bodies.BrowseBody
 import it.vfsfitvnm.innertube.models.bodies.SearchBody
 import it.vfsfitvnm.innertube.utils.from
@@ -272,13 +275,13 @@ private fun parseBrowseItem(element: JsonElement): Innertube.Item? {
     } ?: return null
     val multiRow = obj["musicMultiRowListItemRenderer"] as? JsonObject
     if (multiRow != null) {
-        val tap = multiRow["onTap"] as? JsonObject
-        val watchJson = tap?.get("watchEndpoint") as? JsonObject
-        val watch = watchJson?.let {
+        val watchJson = (multiRow["onTap"] as? JsonObject)
+            ?.get("watchEndpoint") as? JsonObject
+        val watch = watchJson?.let { endpointJson ->
             runCatching {
                 browseResponseJson.decodeFromJsonElement(
-                    it.vfsfitvnm.innertube.models.NavigationEndpoint.Endpoint.Watch.serializer(),
-                    it
+                    NavigationEndpoint.Endpoint.Watch.serializer(),
+                    endpointJson
                 )
             }.getOrNull()
         }
@@ -303,7 +306,7 @@ private fun parseBrowseItem(element: JsonElement): Innertube.Item? {
                 album = null,
                 durationText = readText(multiRow["subtitle"]),
                 thumbnail = thumbnailData?.let { (url, height, width) ->
-                    it.vfsfitvnm.innertube.models.Thumbnail(url, height, width)
+                    Thumbnail(url, height, width)
                 }
             )
         }
