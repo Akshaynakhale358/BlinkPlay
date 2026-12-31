@@ -145,25 +145,35 @@ fun QuickPicks(
         isLoading = sections.isEmpty()
         loadError = false
         try {
-            val discoveryResult = withContext(Dispatchers.IO) {
-                Innertube.musicDiscovery(forceRefresh = refreshToken > 0)
+            val (discoveryResult, liveExploreSections) = withContext(Dispatchers.IO) {
+                coroutineScope {
+                    val discovery = async {
+                        Innertube.musicDiscovery(forceRefresh = refreshToken > 0)
+                    }
+                    val explore = async {
+                        Innertube.musicExplorePage()?.getOrNull()?.sections.orEmpty()
+                    }
+                    discovery.await() to explore.await()
+                }
             }
             val result = discoveryResult?.getOrElse { throw it }
-            // MetroList's Home is driven by YouTube Music's FEmusic_home feed.
-            // Explore is used only if Home returned no renderable audio shelves.
+            // Use MetroList's personalized Home feed plus its live Explore shelves.
+            // This preserves the Home ranking while exposing all server-defined categories.
             val home = result?.home?.sections.orEmpty().filter { section ->
                 section.items.any { item ->
                     item is Innertube.SongItem || item is Innertube.AlbumItem ||
                         item is Innertube.ArtistItem || item is Innertube.PlaylistItem
                 }
             }
-            val exploreFallback = result?.explore?.sections.orEmpty().filter { section ->
+            val exploreSections = (
+                result?.explore?.sections.orEmpty() + liveExploreSections
+            ).filter { section ->
                 section.items.any { item ->
                     item is Innertube.SongItem || item is Innertube.AlbumItem ||
                         item is Innertube.ArtistItem || item is Innertube.PlaylistItem
                 }
             }
-            val fresh = (home.ifEmpty { exploreFallback })
+            val fresh = (home + exploreSections)
                 .distinctBy { listOf(it.title, it.browseId, it.params) }
             if (fresh.isNotEmpty()) {
                 sections = fresh
