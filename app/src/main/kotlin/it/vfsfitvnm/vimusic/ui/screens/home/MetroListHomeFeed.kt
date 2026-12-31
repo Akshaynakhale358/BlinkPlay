@@ -62,9 +62,9 @@ internal fun MetroListHomeFeed(
         sectionOrderPreference.value.split("|||").filter(String::isNotBlank)
     }
     var editingHomeSections by remember { mutableStateOf(false) }
-    val sectionKey: (MusicBrowseSection) -> String = { section ->
-        "${section.title}|${section.browseId.orEmpty()}|${section.params.orEmpty()}"
-    }
+    // Use a content-aware key so same-titled Home shelves remain independent,
+    // matching MetroList's behavior of retaining each server carousel.
+    val sectionKey: (MusicBrowseSection) -> String = MusicBrowseSection::identityKey
     val visibleSections = remember(sections, hiddenSectionKeys, savedSectionOrder) {
         sections.filterNot { sectionKey(it) in hiddenSectionKeys }
             .sortedBy { section ->
