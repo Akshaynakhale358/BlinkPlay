@@ -112,9 +112,6 @@ internal fun MetroListHomeFeed(
         } else {
             allSpeedDialCandidates.take(8)
         }
-        val displayedItemKeys = mutableSetOf<String>().apply {
-            addAll(speedDialItems.map(Innertube.Item::key))
-        }
         fun toggleSpeedDialPin(item: Innertube.Item) {
             val key = item.key
             val updated = if (key in pinnedKeys) {
@@ -258,8 +255,11 @@ internal fun MetroListHomeFeed(
                         it is Innertube.SongItem || it is Innertube.AlbumItem ||
                             it is Innertube.ArtistItem || it is Innertube.PlaylistItem
                     }
+                    // Keep de-duplication local to this shelf only. MetroList
+                    // intentionally allows the same song to appear in multiple Home
+                    // categories; a global set caused Speed Dial to consume items and
+                    // made later shelves appear blank.
                     .distinctBy(Innertube.Item::key)
-                    .filter { displayedItemKeys.add(it.key) }
                     .toList()
             }
 
