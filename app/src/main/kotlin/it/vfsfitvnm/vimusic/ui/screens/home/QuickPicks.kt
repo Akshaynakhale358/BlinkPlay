@@ -102,7 +102,6 @@ import it.vfsfitvnm.vimusic.utils.secondary
 import it.vfsfitvnm.vimusic.utils.semiBold
 import it.vfsfitvnm.vimusic.ui.screens.browse.personalizeSongLists
 import it.vfsfitvnm.vimusic.ui.screens.browse.personalizeSongItems
-import it.vfsfitvnm.vimusic.ui.screens.browse.browseCategoryRoute
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -215,10 +214,7 @@ fun QuickPicks(
                     },
                     onAlbumClick = onAlbumClick,
                     onArtistClick = onArtistClick,
-                    onPlaylistClick = onPlaylistClick,
-                    onCategoryClick = { browseId, params ->
-                        onPlaylistClick(browseCategoryRoute(browseId, params))
-                    }
+                    onPlaylistClick = onPlaylistClick
                 )
                 isLoading -> ShimmerHost {
                     repeat(4) { SongItemPlaceholder(thumbnailSizeDp = songSizeDp) }
