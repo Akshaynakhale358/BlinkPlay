@@ -68,12 +68,7 @@ fun Innertube.AlbumItem.Companion.from(renderer: MusicTwoRowItemRenderer): Inner
             ?.runs
             ?.lastOrNull()
             ?.text,
-        thumbnail = renderer
-            .thumbnailRenderer
-            ?.musicThumbnailRenderer
-            ?.thumbnail
-            ?.thumbnails
-            ?.maxByOrNull { (it.width ?: 0) * (it.height ?: 0) }
+        thumbnail = renderer.bestThumbnail()
     ).takeIf { it.info?.endpoint?.browseId != null }
 }
 
