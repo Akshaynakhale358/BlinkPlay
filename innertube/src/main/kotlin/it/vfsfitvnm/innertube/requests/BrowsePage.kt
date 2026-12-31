@@ -119,11 +119,36 @@ private fun JsonElement.descendants(): Sequence<JsonElement> = sequence {
 private fun readRunsText(element: JsonElement): String? =
     runCatching {
         val runs = element.jsonObject["runs"]?.jsonArray ?: return@runCatching null
-        runs.firstOrNull()?.jsonObject?.get("text")?.jsonPrimitive?.contentOrNull
+        runs.joinToString("") { run ->
+            run.jsonObject["text"]?.jsonPrimitive?.contentOrNull.orEmpty()
+        }.takeIf(String::isNotBlank)
     }.getOrNull()
 
 private fun readSimpleText(element: JsonElement): String? =
     runCatching { element.jsonObject["simpleText"]?.jsonPrimitive?.contentOrNull }.getOrNull()
+
+private fun readText(element: JsonElement?): String? {
+    if (element == null) return null
+    return runCatching { element.jsonPrimitive.contentOrNull }.getOrNull()
+        ?: readSimpleText(element)
+        ?: readRunsText(element)
+}
+
+private fun readBrowseEndpoint(element: JsonElement?): Pair<String?, String?> {
+    val endpoint = runCatching {
+        element?.jsonObject?.get("browseEndpoint")?.jsonObject ?: element?.jsonObject
+    }.getOrNull() ?: return null to null
+    return readText(endpoint["browseId"]) to readText(endpoint["params"])
+}
+
+private fun readShelfContinuation(element: JsonElement): String? =
+    element.descendants().firstNotNullOfOrNull { node ->
+        runCatching {
+            val obj = node.jsonObject
+            readText(obj["continuation"])
+                ?: obj["nextContinuationData"]?.jsonObject?.let { readText(it["continuation"]) }
+        }.getOrNull()
+    }
 
 private fun parseBrowseItem(element: JsonElement): Innertube.Item? {
     val obj = element as? JsonObject ?: return null
@@ -174,101 +199,69 @@ private fun parseBrowseSections(root: JsonElement): List<MusicBrowseSection> {
         val carouselElement = content["musicCarouselShelfRenderer"]
             ?: content["musicImmersiveCarouselShelfRenderer"]
         if (carouselElement != null) {
-            val carousel = runCatching {
-                browseResponseJson.decodeFromJsonElement(MusicCarouselShelfRenderer.serializer(), carouselElement)
+            val carousel = carouselElement as? JsonObject
+            val header = carousel?.get("header") as? JsonObject
+            val basicHeader = header?.get("musicCarouselShelfBasicHeaderRenderer") as? JsonObject
+                ?: header?.get("musicImmersiveCarouselShelfBasicHeaderRenderer") as? JsonObject
+                ?: header?.get("musicImmersiveCarouselShelfHeaderRenderer") as? JsonObject
+            val title = readText(basicHeader?.get("title"))
+                ?: readText(carousel?.get("title"))
+                ?: readText(header?.get("title"))
+            val moreButtonEndpoint = runCatching {
+                basicHeader?.get("moreContentButton")?.jsonObject
+                    ?.get("buttonRenderer")?.jsonObject?.get("navigationEndpoint")
             }.getOrNull()
-            if (carousel != null) {
-                val header = carousel.header?.musicCarouselShelfBasicHeaderRenderer
-                val title = header?.title?.text
-                    ?: carousel.header?.musicTwoRowItemRenderer?.title?.text
-                    ?: return@mapNotNull null
-                val endpoint = header?.moreContentButton?.buttonRenderer
-                    ?.navigationEndpoint?.browseEndpoint
-                val items = carousel.contents.orEmpty().mapNotNull { item ->
-                    item.musicResponsiveListItemRenderer?.let(Innertube.SongItem::from)
-                        ?: item.musicTwoRowItemRenderer?.let(::toMusicItem)
-                }.distinctBy(Innertube.Item::key)
-                return@mapNotNull MusicBrowseSection(
-                    title = title,
-                    browseId = endpoint?.browseId,
-                    params = endpoint?.params,
-                    items = items,
-                    continuation = null,
-                )
+            val titleEndpoint = runCatching {
+                basicHeader?.get("title")?.jsonObject?.get("runs")?.jsonArray
+                    ?.firstOrNull()?.jsonObject?.get("navigationEndpoint")
+            }.getOrNull()
+            val (browseId, params) = readBrowseEndpoint(moreButtonEndpoint ?: titleEndpoint)
+            val items = carousel?.get("contents")
+                ?.let { runCatching { it.jsonArray }.getOrNull() }
+                .orEmpty().mapNotNull(::parseBrowseItem).distinctBy(Innertube.Item::key)
+            if (!title.isNullOrBlank() && items.isNotEmpty()) {
+                return@mapNotNull MusicBrowseSection(title, browseId, params, items, readShelfContinuation(carouselElement))
             }
         }
 
-        // Music Card shelves are common on Explore and are not represented by the
-        // older MusicShelfRenderer model. Decode their child cards independently.
         val cardElement = content["musicCardShelfRenderer"] as? JsonObject
         if (cardElement != null) {
             val header = cardElement["header"] as? JsonObject
             val cardHeader = header?.get("musicCardShelfHeaderBasicRenderer") as? JsonObject
-            val title = cardHeader?.get("title")?.let(::readRunsText)
-                ?: cardHeader?.get("title")?.let(::readSimpleText)
-            val items = cardElement["contents"]?.let { value ->
-                runCatching { value.jsonArray }.getOrNull().orEmpty().mapNotNull(::parseBrowseItem)
-            }.orEmpty().distinctBy(Innertube.Item::key)
+            val title = readText(cardHeader?.get("title")) ?: readText(cardElement["title"])
+            val endpointElement = cardElement["onTap"] ?: cardHeader?.get("moreContentButton")
+            val (browseId, params) = readBrowseEndpoint(endpointElement)
+            val items = cardElement["contents"]?.let { runCatching { it.jsonArray }.getOrNull() }
+                .orEmpty().mapNotNull(::parseBrowseItem).distinctBy(Innertube.Item::key)
             if (!title.isNullOrBlank() && items.isNotEmpty()) {
-                return@mapNotNull MusicBrowseSection(
-                    title = title,
-                    browseId = null,
-                    params = null,
-                    items = items,
-                    continuation = null,
-                )
+                return@mapNotNull MusicBrowseSection(title, browseId, params, items, readShelfContinuation(cardElement))
             }
         }
 
         val shelfElement = content["musicShelfRenderer"] ?: content["musicPlaylistShelfRenderer"]
         if (shelfElement != null) {
-            val shelf = runCatching {
-                browseResponseJson.decodeFromJsonElement(MusicShelfRenderer.serializer(), shelfElement)
-            }.getOrNull()
-            if (shelf != null) {
-                val title = shelf.title?.text ?: return@mapNotNull null
-                val endpoint = shelf.bottomEndpoint?.browseEndpoint
-                val items = shelf.contents.orEmpty().mapNotNull { item ->
-                    item.musicResponsiveListItemRenderer?.let(Innertube.SongItem::from)
-                }.distinctBy(Innertube.Item::key).ifEmpty {
-                    // Some feeds put entity cards in a shelf renderer.
-                    val rawItems = (shelfElement as? JsonObject)?.get("contents")
-                    runCatching { rawItems?.jsonArray }.getOrNull().orEmpty()
-                        .mapNotNull(::parseBrowseItem).distinctBy(Innertube.Item::key)
-                }
-                return@mapNotNull MusicBrowseSection(
-                    title = title,
-                    browseId = endpoint?.browseId,
-                    params = endpoint?.params,
-                    items = items,
-                    continuation = shelf.continuations?.firstOrNull()?.nextContinuationData?.continuation,
-                )
+            val shelf = shelfElement as? JsonObject
+            val title = readText(shelf?.get("title")) ?: readText(shelf?.get("header"))
+            val (browseId, params) = readBrowseEndpoint(shelf?.get("bottomEndpoint"))
+            val items = shelf?.get("contents")?.let { runCatching { it.jsonArray }.getOrNull() }
+                .orEmpty().mapNotNull(::parseBrowseItem).distinctBy(Innertube.Item::key)
+            if (!title.isNullOrBlank() && items.isNotEmpty()) {
+                return@mapNotNull MusicBrowseSection(title, browseId, params, items, readShelfContinuation(shelfElement))
             }
         }
 
         val gridElement = content["gridRenderer"]
         if (gridElement != null) {
-            val grid = runCatching {
-                browseResponseJson.decodeFromJsonElement(GridRenderer.serializer(), gridElement)
-            }.getOrNull()
-            val title = content["header"]?.let { header ->
-                runCatching {
-                    browseResponseJson.decodeFromJsonElement(MusicCarouselShelfRenderer.Header.serializer(), header)
-                }.getOrNull()?.musicCarouselShelfBasicHeaderRenderer?.title?.text
-            } ?: return@mapNotNull null
-            val items = grid?.items.orEmpty()
-                .mapNotNull { item ->
-                    item.musicResponsiveListItemRenderer?.let(Innertube.SongItem::from)
-                        ?: item.musicTwoRowItemRenderer?.let(::toMusicItem)
-                }
-                .distinctBy(Innertube.Item::key)
-            return@mapNotNull MusicBrowseSection(
-                title = title,
-                browseId = null,
-                params = null,
-                items = items,
-                continuation = null,
-            )
+            val grid = gridElement as? JsonObject
+            val header = content["header"] as? JsonObject
+            val gridHeader = header?.get("gridHeaderRenderer") as? JsonObject
+                ?: header?.get("musicCarouselShelfBasicHeaderRenderer") as? JsonObject
+            val title = readText(gridHeader?.get("title")) ?: readText(grid?.get("title"))
+            val items = grid?.get("items")?.let { runCatching { it.jsonArray }.getOrNull() }
+                .orEmpty().mapNotNull(::parseBrowseItem).distinctBy(Innertube.Item::key)
+            if (!title.isNullOrBlank() && items.isNotEmpty()) {
+                return@mapNotNull MusicBrowseSection(title, null, null, items, readShelfContinuation(gridElement))
+            }
         }
 
         null
