@@ -67,7 +67,7 @@ fun MusicBrowseShelves(
                             thumbnailSizePx = playlistSize.px,
                             thumbnailSizeDp = playlistSize,
                             alternative = true,
-                            modifier = Modifier.clickable { onPlaylistClick(item.key) }
+                            modifier = Modifier.clickable { onPlaylistClick(item.info?.endpoint?.browseId ?: item.key) }
                         )
                         is Innertube.AlbumItem -> AlbumItem(
                             album = item,
