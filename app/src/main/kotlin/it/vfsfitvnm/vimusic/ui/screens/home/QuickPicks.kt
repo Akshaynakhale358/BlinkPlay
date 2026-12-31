@@ -201,7 +201,7 @@ fun QuickPicks(
                 isLoadingMoreHome = true
                 try {
                     val nextPage = withContext(Dispatchers.IO) {
-                        Innertube.musicHomeContinuation(continuation).getOrNull()
+                        Innertube.musicHomeContinuation(continuation)?.getOrNull()
                     }
                     if (nextPage != null) {
                         val supported: (it.vfsfitvnm.innertube.requests.MusicBrowseSection) -> Boolean = { section ->
