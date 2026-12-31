@@ -27,14 +27,14 @@ jobs:
         with:
           repository: MetrolistGroup/Metrolist
           ref: e6fea3b36c68841bad21daa6252e1d69ecd3afbe
-          path: /tmp/metrolist-legacy
+          path: metrolist-legacy-temp
           fetch-depth: 1
       - name: Copy complete MetroList source snapshot
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p metrolist-source-legacy
-          rsync -a --delete --exclude='.git/' /tmp/metrolist-legacy/ metrolist-source-legacy/
+          rsync -a --delete --exclude='.git/' metrolist-legacy-temp/ metrolist-source-legacy/
           test -f metrolist-source-legacy/LICENSE
           echo "Copied files: $(find metrolist-source-legacy -type f | wc -l)"
           du -sh metrolist-source-legacy
