@@ -1,0 +1,50 @@
+name: Import complete MetroList legacy source
+
+on:
+  push:
+    branches:
+      - metrolist-home-replacement
+    paths:
+      - .github/workflows/import-metrolist-legacy.yml
+
+permissions:
+  contents: write
+
+jobs:
+  import-source:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout BlinkPlay feature branch
+        uses: actions/checkout@v7
+        with:
+          ref: metrolist-home-replacement
+          fetch-depth: 0
+      - name: Checkout exact MetroList legacy revision
+        uses: actions/checkout@v7
+        with:
+          repository: MetrolistGroup/Metrolist
+          ref: e6fea3b36c68841bad21daa6252e1d69ecd3afbe
+          path: /tmp/metrolist-legacy
+          fetch-depth: 1
+      - name: Copy complete tracked MetroList source
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p metrolist-source-legacy
+          rsync -a --delete --exclude='.git/' /tmp/metrolist-legacy/ metrolist-source-legacy/
+          test -f metrolist-source-legacy/LICENSE
+          echo "Copied files: $(find metrolist-source-legacy -type f | wc -l)"
+          du -sh metrolist-source-legacy
+      - name: Commit copied source to feature branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add metrolist-source-legacy
+          if git diff --cached --quiet; then
+            echo "MetroList legacy source is already present."
+            exit 0
+          fi
+          git commit -m "Import complete MetroList legacy source snapshot"
+          git push origin HEAD:metrolist-home-replacement
