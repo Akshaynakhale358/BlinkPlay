@@ -17,6 +17,10 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import it.vfsfitvnm.innertube.Innertube
@@ -27,6 +31,7 @@ import it.vfsfitvnm.vimusic.ui.items.PlaylistItem as PlaylistCard
 import it.vfsfitvnm.vimusic.ui.items.SongItem as SongCard
 import it.vfsfitvnm.vimusic.ui.styling.LocalAppearance
 import it.vfsfitvnm.vimusic.utils.semiBold
+import it.vfsfitvnm.vimusic.utils.rememberPreference
 
 /**
  * Native renderer for MetroList-style Home shelves.
@@ -48,27 +53,66 @@ internal fun MetroListHomeFeed(
 ) {
     val (_, typography) = LocalAppearance.current
     Column(modifier = Modifier.fillMaxWidth()) {
-        // MetroList-style Speed Dial: a compact, audio-only shortcut grid sourced
-        // from the live Home feed. Shortcuts are removed from later shelves to avoid
-        // showing the same recording twice on the first screen.
-        val speedDialItems = sections.asSequence()
-            .flatMap { it.items.asSequence() }
-            .filter {
-                it is Innertube.SongItem || it is Innertube.AlbumItem ||
-                    it is Innertube.ArtistItem || it is Innertube.PlaylistItem
+        // MetroList-inspired persistent Speed Dial. Users can pin/unpin up to 27
+        // audio items; the ordered selection survives app restarts in preferences.
+        val pinnedKeysPreference = rememberPreference("metroListSpeedDialPinnedKeys", "")
+        val pinnedKeys = remember(pinnedKeysPreference.value) {
+            pinnedKeysPreference.value.split("|||").filter(String::isNotBlank).distinct()
+        }
+        var editingSpeedDial by remember { mutableStateOf(false) }
+        val allSpeedDialCandidates = remember(sections) {
+            sections.asSequence()
+                .flatMap { it.items.asSequence() }
+                .filter {
+                    it is Innertube.SongItem || it is Innertube.AlbumItem ||
+                        it is Innertube.ArtistItem || it is Innertube.PlaylistItem
+                }
+                .distinctBy(Innertube.Item::key)
+                .toList()
+        }
+        val candidatesByKey = remember(allSpeedDialCandidates) {
+            allSpeedDialCandidates.associateBy(Innertube.Item::key)
+        }
+        val speedDialItems = if (editingSpeedDial) {
+            allSpeedDialCandidates.take(27)
+        } else if (pinnedKeys.isNotEmpty()) {
+            pinnedKeys.mapNotNull(candidatesByKey::get)
+        } else {
+            allSpeedDialCandidates.take(8)
+        }
+        val displayedItemKeys = remember(speedDialItems) {
+            speedDialItems.map(Innertube.Item::key).toMutableSet()
+        }
+        fun toggleSpeedDialPin(item: Innertube.Item) {
+            val key = item.key
+            val updated = if (key in pinnedKeys) {
+                pinnedKeys - key
+            } else if (pinnedKeys.size < 27) {
+                pinnedKeys + key
+            } else {
+                pinnedKeys
             }
-            .distinctBy(Innertube.Item::key)
-            .take(8)
-            .toList()
-        val displayedItemKeys = mutableSetOf<String>().apply {
-            addAll(speedDialItems.map(Innertube.Item::key))
+            pinnedKeysPreference.value = updated.joinToString("|||")
         }
         if (speedDialItems.isNotEmpty()) {
-            BasicText(
-                text = "Speed Dial",
-                style = typography.s.semiBold,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 10.dp)
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                BasicText(text = "Speed Dial", style = typography.s.semiBold)
+                BasicText(
+                    text = if (editingSpeedDial) "DONE" else "EDIT",
+                    style = typography.s.semiBold,
+                    modifier = Modifier.clickable { editingSpeedDial = !editingSpeedDial }
+                )
+            }
+            if (editingSpeedDial) {
+                BasicText(
+                    text = "Tap an item to pin or unpin it (maximum 27).",
+                    style = typography.s.semiBold,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                )
+            }
             LazyHorizontalGrid(
                 rows = GridCells.Fixed(2),
                 contentPadding = PaddingValues(horizontal = 16.dp),
@@ -83,8 +127,8 @@ internal fun MetroListHomeFeed(
                             thumbnailSizePx = songThumbnailSizePx,
                             thumbnailSizeDp = songThumbnailSizeDp,
                             modifier = Modifier.width(220.dp).combinedClickable(
-                                onClick = { onSongClick(item) },
-                                onLongClick = { onSongLongClick(item) }
+                                onClick = { if (editingSpeedDial) toggleSpeedDialPin(item) else onSongClick(item) },
+                                onLongClick = { if (editingSpeedDial) toggleSpeedDialPin(item) else onSongLongClick(item) }
                             )
                         )
                         is Innertube.AlbumItem -> AlbumCard(
@@ -92,7 +136,8 @@ internal fun MetroListHomeFeed(
                             thumbnailSizePx = songThumbnailSizePx,
                             thumbnailSizeDp = songThumbnailSizeDp,
                             modifier = Modifier.width(190.dp).clickable {
-                                item.info?.endpoint?.browseId?.let(onAlbumClick)
+                                if (editingSpeedDial) toggleSpeedDialPin(item)
+                                else item.info?.endpoint?.browseId?.let(onAlbumClick)
                             }
                         )
                         is Innertube.ArtistItem -> ArtistCard(
@@ -100,7 +145,8 @@ internal fun MetroListHomeFeed(
                             thumbnailSizePx = songThumbnailSizePx,
                             thumbnailSizeDp = songThumbnailSizeDp,
                             modifier = Modifier.width(150.dp).clickable {
-                                item.info?.endpoint?.browseId?.let(onArtistClick)
+                                if (editingSpeedDial) toggleSpeedDialPin(item)
+                                else item.info?.endpoint?.browseId?.let(onArtistClick)
                             }
                         )
                         is Innertube.PlaylistItem -> PlaylistCard(
@@ -108,7 +154,8 @@ internal fun MetroListHomeFeed(
                             thumbnailSizePx = songThumbnailSizePx,
                             thumbnailSizeDp = songThumbnailSizeDp,
                             modifier = Modifier.width(190.dp).clickable {
-                                item.info?.endpoint?.browseId?.let(onPlaylistClick)
+                                if (editingSpeedDial) toggleSpeedDialPin(item)
+                                else item.info?.endpoint?.browseId?.let(onPlaylistClick)
                             }
                         )
                         else -> Unit
