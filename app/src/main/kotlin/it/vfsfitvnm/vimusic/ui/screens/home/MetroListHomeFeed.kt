@@ -320,7 +320,7 @@ internal fun MetroListHomeFeed(
                     }
                 }
                 if (!section.continuation.isNullOrBlank()) {
-                    val sectionKey = sectionIdentityKey(section)
+                    val sectionKey = section.identityKey
                     BasicText(
                         text = if (sectionKey in loadingSectionKeys) "LOADING…" else "LOAD MORE",
                         style = typography.s.semiBold,
