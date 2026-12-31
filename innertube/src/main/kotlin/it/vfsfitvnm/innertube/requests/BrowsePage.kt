@@ -256,7 +256,8 @@ private fun parseShelfItems(element: JsonElement?): List<Innertube.Item> {
     return element.descendants().mapNotNull { node ->
         val obj = node as? JsonObject ?: return@mapNotNull null
         if (obj.containsKey("musicResponsiveListItemRenderer") ||
-            obj.containsKey("musicTwoRowItemRenderer")
+            obj.containsKey("musicTwoRowItemRenderer") ||
+            obj.containsKey("musicMultiRowListItemRenderer")
         ) parseBrowseItem(obj) else null
     }.distinctBy(Innertube.Item::key).toList()
 }
@@ -266,8 +267,48 @@ private fun parseBrowseItem(element: JsonElement): Innertube.Item? {
     // additional item wrappers, so search this item subtree for the first supported renderer.
     val obj = element.descendants().mapNotNull { it as? JsonObject }.firstOrNull { candidate ->
         candidate.containsKey("musicResponsiveListItemRenderer") ||
-            candidate.containsKey("musicTwoRowItemRenderer")
+            candidate.containsKey("musicTwoRowItemRenderer") ||
+            candidate.containsKey("musicMultiRowListItemRenderer")
     } ?: return null
+    val multiRow = obj["musicMultiRowListItemRenderer"] as? JsonObject
+    if (multiRow != null) {
+        val tap = multiRow["onTap"] as? JsonObject
+        val watchJson = tap?.get("watchEndpoint") as? JsonObject
+        val watch = watchJson?.let {
+            runCatching {
+                browseResponseJson.decodeFromJsonElement(
+                    it.vfsfitvnm.innertube.models.NavigationEndpoint.Endpoint.Watch.serializer(),
+                    it
+                )
+            }.getOrNull()
+        }
+        val title = readText(multiRow["title"])
+        val videoId = watch?.videoId
+        val thumbnailData = multiRow.descendants()
+            .mapNotNull { it as? JsonObject }
+            .firstNotNullOfOrNull { candidate ->
+                val thumbs = candidate["thumbnails"] as? JsonArray
+                val first = thumbs?.firstOrNull() as? JsonObject
+                val url = readText(first?.get("url"))
+                if (url.isNullOrBlank()) null else Triple(
+                    url,
+                    readText(first?.get("height"))?.toIntOrNull(),
+                    readText(first?.get("width"))?.toIntOrNull()
+                )
+            }
+        if (!title.isNullOrBlank() && !videoId.isNullOrBlank()) {
+            return Innertube.SongItem(
+                info = Innertube.Info(title, watch),
+                authors = emptyList(),
+                album = null,
+                durationText = readText(multiRow["subtitle"]),
+                thumbnail = thumbnailData?.let { (url, height, width) ->
+                    it.vfsfitvnm.innertube.models.Thumbnail(url, height, width)
+                }
+            )
+        }
+    }
+
     val responsive = obj["musicResponsiveListItemRenderer"]
     if (responsive != null) {
         val renderer = runCatching {
