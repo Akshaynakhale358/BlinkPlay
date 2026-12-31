@@ -200,6 +200,7 @@ fun AlbumScreen(browseId: String) {
                                     }
                                 )
                             }
+                        )
                         }
                     }
                 }
