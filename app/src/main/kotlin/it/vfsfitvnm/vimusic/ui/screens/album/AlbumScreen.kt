@@ -6,6 +6,10 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -120,7 +124,7 @@ fun AlbumScreen(browseId: String) {
         host {
             val headerContent: @Composable (textButton: (@Composable () -> Unit)?) -> Unit =
                 { textButton ->
-                    val (colorPalette) = LocalAppearance.current
+                    val (colorPalette, typography) = LocalAppearance.current
                     if (album?.timestamp == null) {
                         HeaderPlaceholder(
                             modifier = Modifier
@@ -130,56 +134,72 @@ fun AlbumScreen(browseId: String) {
                     } else {
                         val context = LocalContext.current
 
+                        val albumMetadata = listOfNotNull(
+                            album?.year?.toString()?.takeIf { it.isNotBlank() },
+                            album?.authorsText?.takeIf { it.isNotBlank() }
+                        ).joinToString(" • ")
+
                         Header(
-                            title = album?.title ?: "Unknown",
-                            modifier = Modifier.background(colorPalette.background0)
-                        ) {
-                            textButton?.invoke()
-
-                            Spacer(
-                                modifier = Modifier
-                                    .weight(1f)
-                            )
-
-                            HeaderIconButton(
-                                icon = if (album?.bookmarkedAt == null) {
-                                    R.drawable.bookmark_outline
-                                } else {
-                                    R.drawable.bookmark
-                                },
-                                color = colorPalette.accent,
-                                onClick = {
-                                    val bookmarkedAt =
-                                        if (album?.bookmarkedAt == null) System.currentTimeMillis() else null
-
-                                    query {
-                                        album
-                                            ?.copy(bookmarkedAt = bookmarkedAt)
-                                            ?.let(Database::update)
-                                    }
-                                }
-                            )
-
-                            HeaderIconButton(
-                                icon = R.drawable.share_social,
-                                color = colorPalette.text,
-                                onClick = {
-                                    album?.shareUrl?.let { url ->
-                                        val sendIntent = Intent().apply {
-                                            action = Intent.ACTION_SEND
-                                            type = "text/plain"
-                                            putExtra(Intent.EXTRA_TEXT, url)
-                                        }
-
-                                        context.startActivity(
-                                            Intent.createChooser(
-                                                sendIntent,
-                                                null
-                                            )
+                            modifier = Modifier.background(colorPalette.background0),
+                            titleContent = {
+                                Column(verticalArrangement = Arrangement.Center) {
+                                    BasicText(
+                                        text = album?.title ?: "Unknown",
+                                        style = typography.xxl,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    if (albumMetadata.isNotBlank()) {
+                                        BasicText(
+                                            text = albumMetadata,
+                                            style = typography.xs,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
                                         )
                                     }
                                 }
-                            )
+                            },
+                            actionsContent = {
+                                textButton?.invoke()
+                                Spacer(modifier = Modifier.weight(1f))
+
+                                HeaderIconButton(
+                                    icon = if (album?.bookmarkedAt == null) {
+                                        R.drawable.bookmark_outline
+                                    } else {
+                                        R.drawable.bookmark
+                                    },
+                                    color = colorPalette.accent,
+                                    onClick = {
+                                        val bookmarkedAt =
+                                            if (album?.bookmarkedAt == null) System.currentTimeMillis() else null
+
+                                        query {
+                                            album
+                                                ?.copy(bookmarkedAt = bookmarkedAt)
+                                                ?.let(Database::update)
+                                        }
+                                    }
+                                )
+
+                                HeaderIconButton(
+                                    icon = R.drawable.share_social,
+                                    color = colorPalette.text,
+                                    onClick = {
+                                        album?.shareUrl?.let { url ->
+                                            val sendIntent = Intent().apply {
+                                                action = Intent.ACTION_SEND
+                                                type = "text/plain"
+                                                putExtra(Intent.EXTRA_TEXT, url)
+                                            }
+
+                                            context.startActivity(
+                                                Intent.createChooser(sendIntent, null)
+                                            )
+                                        }
+                                    }
+                                )
+                            }
                         }
                     }
                 }
