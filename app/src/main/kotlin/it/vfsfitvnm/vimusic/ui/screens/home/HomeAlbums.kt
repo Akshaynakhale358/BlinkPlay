@@ -51,7 +51,8 @@ import it.vfsfitvnm.innertube.requests.albumPage
 import it.vfsfitvnm.innertube.requests.searchPage
 import it.vfsfitvnm.innertube.requests.musicHomePage
 import it.vfsfitvnm.innertube.requests.musicExplorePage
-import it.vfsfitvnm.innertube.utils.from
+import it.vfsfitvnm.innertube.requests.MusicBrowseSection
+import it.vfsfitvnm.innertube.requests.browseSection
 import it.vfsfitvnm.vimusic.LocalPlayerServiceBinder
 import it.vfsfitvnm.vimusic.R
 import it.vfsfitvnm.vimusic.ui.components.themed.Header
@@ -75,7 +76,9 @@ import androidx.compose.runtime.mutableIntStateOf
 private data class AlbumShelf(
     val title: String,
     val query: String,
-    val key: String
+    val key: String,
+    val browseId: String? = null,
+    val params: String? = null
 )
 
 // Keep the home shelves varied: an album shown in an earlier shelf
@@ -151,13 +154,15 @@ fun HomeAlbums(
                 .mapNotNull { section ->
                     val items = section.items.filterIsInstance<Innertube.AlbumItem>()
                         .distinctBy { it.info?.endpoint?.browseId ?: it.key }
-                    if (items.isEmpty()) null else section.title to items
+                    if (items.isEmpty()) null else section to items
                 }
-            val dynamicShelves = albumSections.mapIndexed { index, (title, _) ->
+            val dynamicShelves = albumSections.mapIndexed { index, (section, _) ->
                 AlbumShelf(
-                    title = title.uppercase(),
-                    query = title,
-                    key = "metrolist-$index"
+                    title = section.title.uppercase(),
+                    query = section.title,
+                    key = "metrolist-$index",
+                    browseId = section.browseId,
+                    params = section.params
                 )
             }
             val uniqueShelves = dynamicShelves.ifEmpty { shelves }
@@ -190,50 +195,29 @@ fun HomeAlbums(
         val shelf = selectedShelf!!
         ItemsPage(
             tag = "home/online-albums-${shelf.key}",
-            itemsPageProvider = { continuation ->
+            itemsPageProvider = { _ ->
                 val context = Context.DefaultWeb.copy(
                     client = Context.DefaultWeb.client.copy(hl = "hi", gl = "IN")
                 )
-                val languageQueries = listOf(
-                    "Hindi Bollywood music albums",
-                    "Marathi music albums",
-                    "Punjabi Tamil Telugu Bengali Kannada Malayalam Indian regional music albums",
-                    "English international music albums"
+                val section = MusicBrowseSection(
+                    title = shelf.query,
+                    browseId = shelf.browseId,
+                    params = shelf.params,
+                    items = emptyList(),
+                    continuation = null
                 )
-                val previousTokens = continuation?.split("\\u001F")
-                val nextTokens = mutableListOf<String?>()
-                val combined = mutableListOf<Innertube.AlbumItem>()
-                val pages = coroutineScope {
-                    languageQueries.mapIndexed { index, languageQuery ->
-                        async {
-                            val token = previousTokens?.getOrNull(index)?.takeIf { it.isNotBlank() }
-                            if (continuation != null && token == null) {
-                                null
-                            } else if (token == null) {
-                                Innertube.searchPage(
-                                    body = SearchBody(
-                                        context = context,
-                                        query = "$languageQuery ${shelf.query}",
-                                        params = Innertube.SearchFilter.Album.value
-                                    ),
-                                    fromMusicShelfRendererContent = Innertube.AlbumItem::from
-                                )?.getOrNull()
-                            } else {
-                                Innertube.searchPage(
-                                    body = ContinuationBody(context = context, continuation = token),
-                                    fromMusicShelfRendererContent = Innertube.AlbumItem::from
-                                )?.getOrNull()
-                            }
-                        }
-                    }.awaitAll()
+                val albums = if (shelf.browseId.isNullOrBlank()) {
+                    emptyList()
+                } else {
+                    Innertube.browseSection(section, context)
+                        .getOrNull()
+                        ?.sections
+                        .orEmpty()
+                        .flatMap { it.items }
+                        .filterIsInstance<Innertube.AlbumItem>()
+                        .distinctBy { it.info?.endpoint?.browseId ?: it.key }
                 }
-                pages.forEach { page ->
-                    combined += page?.items.orEmpty()
-                    nextTokens += page?.continuation
-                }
-                val next = nextTokens.takeIf { it.any { token -> token != null } }
-                    ?.joinToString("\\u001F") { it.orEmpty() }
-                Result.success(Innertube.ItemsPage(combined.distinctBy { it.key }, next))
+                Result.success(Innertube.ItemsPage(albums, null))
             },
             emptyItemsText = "No online albums found. Try Search.",
             refreshOnEnter = false,
