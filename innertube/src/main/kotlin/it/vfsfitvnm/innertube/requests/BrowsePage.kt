@@ -56,7 +56,9 @@ data class MusicBrowseSection(
         get() = if (browseId != null || params != null) {
             "endpoint|$title|${browseId.orEmpty()}|${params.orEmpty()}"
         } else {
-            "content|$title|${items.firstOrNull()?.key.orEmpty()}"
+            // Include the full shelf fingerprint; using only the first card caused
+            // separate same-titled recommendations to share a continuation key.
+            "content|$title|${items.joinToString("|") { it.key }}|${continuation.orEmpty()}"
         }
 }
 
