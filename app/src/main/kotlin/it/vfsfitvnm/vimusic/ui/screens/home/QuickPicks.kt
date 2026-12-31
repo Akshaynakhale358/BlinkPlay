@@ -125,7 +125,117 @@ fun QuickPicks(
     onPlaylistClick: (String) -> Unit,
     onSearchClick: () -> Unit,
 ) {
-    // Intentionally empty: the old Quick Picks Home content has been cleared.
+    val (colorPalette, typography) = LocalAppearance.current
+    val binder = LocalPlayerServiceBinder.current
+    val menuState = LocalMenuState.current
+    val windowInsets = LocalPlayerAwareWindowInsets.current
+    var refreshToken by remember { mutableIntStateOf(0) }
+    var sections by remember { mutableStateOf<List<it.vfsfitvnm.innertube.requests.MusicBrowseSection>>(emptyList()) }
+    var isLoading by remember { mutableStateOf(true) }
+    var isRefreshing by remember { mutableStateOf(false) }
+    var loadError by remember { mutableStateOf(false) }
+
+    LaunchedEffect(refreshToken) {
+        isLoading = sections.isEmpty()
+        loadError = false
+        try {
+            val result = withContext(Dispatchers.IO) {
+                Innertube.musicDiscovery(forceRefresh = refreshToken > 0).getOrNull()
+            }
+            // MetroList's Home is driven by YouTube Music's FEmusic_home feed.
+            // Explore is used only if Home returned no renderable audio shelves.
+            val home = result?.home?.sections.orEmpty().filter { section ->
+                section.items.any { item ->
+                    item is Innertube.SongItem || item is Innertube.AlbumItem ||
+                        item is Innertube.ArtistItem || item is Innertube.PlaylistItem
+                }
+            }
+            val exploreFallback = result?.explore?.sections.orEmpty().filter { section ->
+                section.items.any { item ->
+                    item is Innertube.SongItem || item is Innertube.AlbumItem ||
+                        item is Innertube.ArtistItem || item is Innertube.PlaylistItem
+                }
+            }
+            val fresh = (home.ifEmpty { exploreFallback })
+                .distinctBy { listOf(it.title, it.browseId, it.params) }
+            if (fresh.isNotEmpty()) sections = fresh else if (sections.isEmpty()) loadError = true
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            if (sections.isEmpty()) loadError = true
+        } finally {
+            isLoading = false
+            isRefreshing = false
+        }
+    }
+
+    val scrollState = rememberScrollState()
+    val songSizeDp = Dimensions.thumbnails.song
+    val songSizePx = songSizeDp.px
+    val endPadding = windowInsets.only(WindowInsetsSides.End).asPaddingValues()
+
+    @OptIn(ExperimentalMaterial3Api::class)
+    PullToRefreshBox(
+        isRefreshing = isRefreshing,
+        onRefresh = {
+            if (!isRefreshing) {
+                isRefreshing = true
+                refreshToken += 1
+            }
+        },
+        modifier = Modifier.fillMaxSize()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(colorPalette.background0)
+                .verticalScroll(scrollState)
+                .padding(top = 124.dp)
+                .padding(windowInsets.only(WindowInsetsSides.Bottom).asPaddingValues())
+        ) {
+            when {
+                sections.isNotEmpty() -> MetroListHomeFeed(
+                    sections = sections,
+                    songThumbnailSizePx = songSizePx,
+                    songThumbnailSizeDp = songSizeDp,
+                    onSongClick = { song ->
+                        val mediaItem = song.asMediaItem
+                        binder?.stopRadio()
+                        binder?.player?.forcePlay(mediaItem)
+                        binder?.setupRadio(NavigationEndpoint.Endpoint.Watch(videoId = mediaItem.mediaId))
+                    },
+                    onSongLongClick = { song ->
+                        menuState.display {
+                            NonQueuedMediaItemMenu(
+                                onDismiss = menuState::hide,
+                                mediaItem = song.asMediaItem
+                            )
+                        }
+                    },
+                    onAlbumClick = onAlbumClick,
+                    onArtistClick = onArtistClick,
+                    onPlaylistClick = onPlaylistClick
+                )
+                isLoading -> ShimmerHost {
+                    repeat(4) { SongItemPlaceholder(thumbnailSizeDp = songSizeDp) }
+                }
+                loadError -> BasicText(
+                    text = "Home feed unavailable. Pull down to retry.",
+                    style = typography.s.semiBold,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 28.dp)
+                )
+            }
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(colorPalette.background0)
+            .zIndex(1f)
+    ) {
+        Header(title = "Quick Picks", modifier = Modifier.padding(endPadding))
+    }
 }
 @Composable
 private fun QuickPicksSimpleSongRail(
