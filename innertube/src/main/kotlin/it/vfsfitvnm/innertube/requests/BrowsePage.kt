@@ -28,6 +28,10 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 
 /**
  * A shelf discovered from YouTube Music itself. Category names, order and destinations
@@ -91,16 +95,12 @@ private suspend fun enrichSparseSongSections(
             return@map section
         }
 
-        val prioritizedSongs = prioritizeIndianLanguageSongs(
-            originalSongs, section.title, context
-        )
-        if (prioritizedSongs.size >= 10) {
-            return@map section.copy(items = prioritizedSongs)
-        }
-
-        // Keep this shelf strictly tied to its own YouTube Music browse root.
-        // A generic search fallback can silently turn (for example) Top Songs into
-        // New Releases or another unrelated category.
+        // Avoid five extra network searches for every small Home shelf.
+        // Rank only substantial song shelves; sparse shelves remain immediately usable.
+        if (originalSongs.size < 10) return@map section
+        val prioritizedSongs = runCatching {
+            prioritizeIndianLanguageSongs(originalSongs, section.title, context)
+        }.getOrDefault(originalSongs)
         section.copy(items = prioritizedSongs)
     }
     return page.copy(sections = sections)
@@ -114,6 +114,37 @@ private fun JsonElement.descendants(): Sequence<JsonElement> = sequence {
         is JsonArray -> node.forEach { yieldAll(it.descendants()) }
         else -> Unit
     }
+}
+
+private fun readRunsText(element: JsonElement): String? =
+    runCatching {
+        val runs = element.jsonObject["runs"]?.jsonArray ?: return@runCatching null
+        runs.firstOrNull()?.jsonObject?.get("text")?.jsonPrimitive?.contentOrNull
+    }.getOrNull()
+
+private fun readSimpleText(element: JsonElement): String? =
+    runCatching { element.jsonObject["simpleText"]?.jsonPrimitive?.contentOrNull }.getOrNull()
+
+private fun parseBrowseItem(element: JsonElement): Innertube.Item? {
+    val obj = element as? JsonObject ?: return null
+    val responsive = obj["musicResponsiveListItemRenderer"]
+    if (responsive != null) {
+        val renderer = runCatching {
+            browseResponseJson.decodeFromJsonElement(
+                it.vfsfitvnm.innertube.models.MusicResponsiveListItemRenderer.serializer(),
+                responsive
+            )
+        }.getOrNull()
+        renderer?.let(Innertube.SongItem::from)?.let { return it }
+    }
+    val twoRow = obj["musicTwoRowItemRenderer"]
+    if (twoRow != null) {
+        val renderer = runCatching {
+            browseResponseJson.decodeFromJsonElement(MusicTwoRowItemRenderer.serializer(), twoRow)
+        }.getOrNull()
+        renderer?.let(::toMusicItem)?.let { return it }
+    }
+    return null
 }
 
 /**
@@ -131,6 +162,7 @@ private fun parseBrowseSections(root: JsonElement): List<MusicBrowseSection> {
                 obj.containsKey("musicImmersiveCarouselShelfRenderer") ||
                 obj.containsKey("musicShelfRenderer") ||
                 obj.containsKey("musicPlaylistShelfRenderer") ||
+                obj.containsKey("musicCardShelfRenderer") ||
                 obj.containsKey("gridRenderer") -> obj
             else -> null
         }
@@ -166,6 +198,28 @@ private fun parseBrowseSections(root: JsonElement): List<MusicBrowseSection> {
             }
         }
 
+        // Music Card shelves are common on Explore and are not represented by the
+        // older MusicShelfRenderer model. Decode their child cards independently.
+        val cardElement = content["musicCardShelfRenderer"] as? JsonObject
+        if (cardElement != null) {
+            val header = cardElement["header"] as? JsonObject
+            val cardHeader = header?.get("musicCardShelfHeaderBasicRenderer") as? JsonObject
+            val title = cardHeader?.get("title")?.let(::readRunsText)
+                ?: cardHeader?.get("title")?.let(::readSimpleText)
+            val items = cardElement["contents"]?.let { value ->
+                runCatching { value.jsonArray }.getOrNull().orEmpty().mapNotNull(::parseBrowseItem)
+            }.orEmpty().distinctBy(Innertube.Item::key)
+            if (!title.isNullOrBlank() && items.isNotEmpty()) {
+                return@mapNotNull MusicBrowseSection(
+                    title = title,
+                    browseId = null,
+                    params = null,
+                    items = items,
+                    continuation = null,
+                )
+            }
+        }
+
         val shelfElement = content["musicShelfRenderer"] ?: content["musicPlaylistShelfRenderer"]
         if (shelfElement != null) {
             val shelf = runCatching {
@@ -176,7 +230,12 @@ private fun parseBrowseSections(root: JsonElement): List<MusicBrowseSection> {
                 val endpoint = shelf.bottomEndpoint?.browseEndpoint
                 val items = shelf.contents.orEmpty().mapNotNull { item ->
                     item.musicResponsiveListItemRenderer?.let(Innertube.SongItem::from)
-                }.distinctBy(Innertube.Item::key)
+                }.distinctBy(Innertube.Item::key).ifEmpty {
+                    // Some feeds put entity cards in a shelf renderer.
+                    val rawItems = (shelfElement as? JsonObject)?.get("contents")
+                    runCatching { rawItems?.jsonArray }.getOrNull().orEmpty()
+                        .mapNotNull(::parseBrowseItem).distinctBy(Innertube.Item::key)
+                }
                 return@mapNotNull MusicBrowseSection(
                     title = title,
                     browseId = endpoint?.browseId,
