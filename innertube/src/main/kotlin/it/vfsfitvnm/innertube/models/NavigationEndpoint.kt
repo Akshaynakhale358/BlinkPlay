@@ -109,12 +109,12 @@ data class NavigationEndpoint(
 
             @Serializable
             data class BrowseEndpointContextSupportedConfigs(
-                val browseEndpointContextMusicConfig: BrowseEndpointContextMusicConfig
+                val browseEndpointContextMusicConfig: BrowseEndpointContextMusicConfig? = null
             ) {
 
                 @Serializable
                 data class BrowseEndpointContextMusicConfig(
-                    val pageType: String
+                    val pageType: String? = null
                 )
             }
         }
