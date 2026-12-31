@@ -139,24 +139,18 @@ fun QuickPicks(
     var loadError by remember { mutableStateOf(false) }
     var loadErrorMessage by remember { mutableStateOf("No supported audio shelves were returned.") }
     var homeLoadMoreKeys by remember { mutableStateOf(setOf<String>()) }
+    var homeContinuation by remember { mutableStateOf<String?>(null) }
+    var isLoadingMoreHome by remember { mutableStateOf(false) }
     val homeScope = rememberCoroutineScope()
 
     LaunchedEffect(refreshToken) {
         isLoading = sections.isEmpty()
         loadError = false
         try {
-            val (discoveryResult, liveExploreSections) = withContext(Dispatchers.IO) {
-                coroutineScope {
-                    val discovery = async {
-                        Innertube.musicDiscovery(forceRefresh = refreshToken > 0)
-                    }
-                    val explore = async {
-                        Innertube.musicExplorePage()?.getOrNull()?.sections.orEmpty()
-                    }
-                    discovery.await() to explore.await()
-                }
+            val result = withContext(Dispatchers.IO) {
+                Innertube.musicDiscovery(forceRefresh = refreshToken > 0)
+                    ?.getOrElse { throw it }
             }
-            val result = discoveryResult?.getOrElse { throw it }
             // Quick Picks is MetroList's personalized Home page. Explore is only
             // a fallback when Home has no usable shelves; its categories live in Songs.
             val supported: (it.vfsfitvnm.innertube.requests.MusicBrowseSection) -> Boolean = { section ->
@@ -166,8 +160,8 @@ fun QuickPicks(
                 }
             }
             val home = result?.home?.sections.orEmpty().filter(supported)
-            val exploreSections = (result?.explore?.sections.orEmpty() + liveExploreSections)
-                .filter(supported)
+            val exploreSections = result?.explore?.sections.orEmpty().filter(supported)
+            homeContinuation = result?.home?.continuation
             val fresh = (home.ifEmpty { exploreSections })
                 .distinctBy { listOf(it.title, it.browseId, it.params) }
             if (fresh.isNotEmpty()) {
@@ -193,6 +187,41 @@ fun QuickPicks(
     }
 
     val scrollState = rememberScrollState()
+
+    // MetroList's HomeViewModel.loadMore() follows the section-list continuation
+    // when the user reaches the end of the Home feed. This is distinct from the
+    // per-shelf song continuation handled by MetroListHomeFeed.
+    LaunchedEffect(scrollState, homeContinuation, sections.size) {
+        snapshotFlow {
+            scrollState.maxValue > 0 && scrollState.value >= scrollState.maxValue - 500
+        }.distinctUntilChanged().collect { nearBottom ->
+            val continuation = homeContinuation
+            if (nearBottom && !continuation.isNullOrBlank() && !isLoadingMoreHome) {
+                isLoadingMoreHome = true
+                try {
+                    val nextPage = withContext(Dispatchers.IO) {
+                        Innertube.musicHomeContinuation(continuation).getOrNull()
+                    }
+                    if (nextPage != null) {
+                        val supported: (it.vfsfitvnm.innertube.requests.MusicBrowseSection) -> Boolean = { section ->
+                            section.items.any { item ->
+                                item is Innertube.SongItem || item is Innertube.AlbumItem ||
+                                    item is Innertube.ArtistItem || item is Innertube.PlaylistItem
+                            }
+                        }
+                        sections = (sections + nextPage.sections.filter(supported))
+                            .distinctBy { listOf(it.title, it.browseId, it.params) }
+                        homeContinuation = nextPage.continuation
+                    } else {
+                        homeContinuation = null
+                    }
+                } finally {
+                    isLoadingMoreHome = false
+                }
+            }
+        }
+    }
+
     val songSizeDp = Dimensions.thumbnails.song
     val songSizePx = songSizeDp.px
     val endPadding = windowInsets.only(WindowInsetsSides.End).asPaddingValues()
