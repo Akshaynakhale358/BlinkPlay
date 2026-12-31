@@ -152,19 +152,13 @@ fun QuickPicks(
                 Innertube.musicDiscovery(forceRefresh = refreshToken > 0)
                     ?.getOrElse { throw it }
             }
-            // Quick Picks is MetroList's personalized Home page. Explore is only
-            // a fallback when Home has no usable shelves; its categories live in Songs.
-            val supported: (it.vfsfitvnm.innertube.requests.MusicBrowseSection) -> Boolean = { section ->
-                section.items.any { item ->
-                    item is Innertube.SongItem || item is Innertube.AlbumItem ||
-                        item is Innertube.ArtistItem || item is Innertube.PlaylistItem
-                }
-            }
-            val home = result?.home?.sections.orEmpty().filter(supported)
-            val exploreSections = result?.explore?.sections.orEmpty().filter(supported)
+            // Quick Picks must show MetroList's Home response only.
+            // Never substitute Explore/search-generated categories when Home is empty.
+            val home = result?.home?.sections.orEmpty()
             homeContinuation = result?.home?.continuation
-            val fresh = (home.ifEmpty { exploreSections })
-                .distinctBy(it.vfsfitvnm.innertube.requests.MusicBrowseSection::identityKey)
+            val fresh = home.distinctBy(
+                it.vfsfitvnm.innertube.requests.MusicBrowseSection::identityKey
+            )
             if (fresh.isNotEmpty()) {
                 sections = fresh
                 loadErrorMessage = ""
