@@ -157,23 +157,18 @@ fun QuickPicks(
                 }
             }
             val result = discoveryResult?.getOrElse { throw it }
-            // Use MetroList's personalized Home feed plus its live Explore shelves.
-            // This preserves the Home ranking while exposing all server-defined categories.
-            val home = result?.home?.sections.orEmpty().filter { section ->
+            // Quick Picks is MetroList's personalized Home page. Explore is only
+            // a fallback when Home has no usable shelves; its categories live in Songs.
+            val supported: (it.vfsfitvnm.innertube.requests.MusicBrowseSection) -> Boolean = { section ->
                 section.items.any { item ->
                     item is Innertube.SongItem || item is Innertube.AlbumItem ||
                         item is Innertube.ArtistItem || item is Innertube.PlaylistItem
                 }
             }
-            val exploreSections = (
-                result?.explore?.sections.orEmpty() + liveExploreSections
-            ).filter { section ->
-                section.items.any { item ->
-                    item is Innertube.SongItem || item is Innertube.AlbumItem ||
-                        item is Innertube.ArtistItem || item is Innertube.PlaylistItem
-                }
-            }
-            val fresh = (home + exploreSections)
+            val home = result?.home?.sections.orEmpty().filter(supported)
+            val exploreSections = (result?.explore?.sections.orEmpty() + liveExploreSections)
+                .filter(supported)
+            val fresh = (home.ifEmpty { exploreSections })
                 .distinctBy { listOf(it.title, it.browseId, it.params) }
             if (fresh.isNotEmpty()) {
                 sections = fresh
