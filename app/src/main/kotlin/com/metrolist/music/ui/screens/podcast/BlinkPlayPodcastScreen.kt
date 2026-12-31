@@ -102,7 +102,7 @@ private val podcastHttpClient: OkHttpClient by lazy {
 }
 
 @Composable
-fun PodcastScreen(homeResetKey: Int) {
+fun BlinkPlayPodcastScreen(homeResetKey: Int) {
     val playerConnection = LocalPlayerConnection.current
     
     var searchText by remember { mutableStateOf("") }
