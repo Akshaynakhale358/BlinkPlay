@@ -191,7 +191,10 @@ fun HomeScreen(onPlaylistUrl: (String) -> Unit) {
                         1 -> HomeSongs(
                             homeResetKey = songsHomeResetKey.intValue,
                             onSearchClick = { searchRoute("") },
-                            onPlaylistClick = { playlistRoute(it) }
+                            onPlaylistClick = { playlistRoute(it) },
+                            onAlbumClick = { albumRoute(it) },
+                            onArtistClick = { artistRoute(it) },
+                            onCategoryClick = { id, params -> browseCategoryRoute.global(id, params) }
                         )
 
                         2 -> HomePlaylists(
