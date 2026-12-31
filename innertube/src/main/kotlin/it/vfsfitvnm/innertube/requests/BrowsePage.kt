@@ -467,7 +467,9 @@ private fun parseBrowseSections(root: JsonElement, homeFeed: Boolean = false): L
 
         null
     }
-        .distinctBy(MusicBrowseSection::identityKey)
+    // MetroList keeps every parsed Home carousel in the order returned by YouTube.
+    // Do not deduplicate shelves here: two different recommendations can share a
+    // fallback title and even the same first item, but are still separate sections.
 }
 
 /**
