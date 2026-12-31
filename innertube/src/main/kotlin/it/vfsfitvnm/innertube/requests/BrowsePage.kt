@@ -411,10 +411,29 @@ suspend fun Innertube.browsePage(body: BrowseBody) = runCatchingNonCancellable {
         browseResponseJson.decodeFromJsonElement(BrowseResponse.serializer(), root)
     }.getOrNull()
 
+    val parsedSections = parseBrowseSections(root)
+    if (parsedSections.isEmpty()) {
+        // Keep a compact structural diagnostic so an empty feed can be distinguished
+        // from an API response that changed shape or returned a consent/error page.
+        val rootKeys = (root as? JsonObject)?.keys.orEmpty().sorted().take(20)
+        val rendererKeys = root.descendants()
+            .mapNotNull { it as? JsonObject }
+            .flatMap { it.keys }
+            .filter { it.endsWith("Renderer") || it.endsWith("Response") }
+            .distinct()
+            .sorted()
+            .take(40)
+        throw IllegalStateException(
+            "YouTube Music response contained no supported shelves. " +
+                "Root keys: ${rootKeys.joinToString()}. " +
+                "Renderer keys: ${rendererKeys.joinToString()}"
+        )
+    }
+
     MusicBrowsePage(
         title = response?.header?.musicDetailHeaderRenderer?.title?.text
             ?: response?.header?.musicImmersiveHeaderRenderer?.title?.text,
-        sections = parseBrowseSections(root),
+        sections = parsedSections,
     )
 }
 
