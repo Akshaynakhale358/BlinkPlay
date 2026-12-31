@@ -58,6 +58,7 @@ fun BrowseCategoryScreen(
     onAlbumClick: (String) -> Unit,
     onArtistClick: (String) -> Unit,
     onPlaylistClick: (String) -> Unit,
+    onCategoryClick: (String, String?) -> Unit,
 ) {
     val (colorPalette, typography) = LocalAppearance.current
     val binder = LocalPlayerServiceBinder.current
@@ -126,9 +127,7 @@ fun BrowseCategoryScreen(
                 onAlbumClick = onAlbumClick,
                 onArtistClick = onArtistClick,
                 onPlaylistClick = onPlaylistClick,
-                onCategoryClick = { id, nextParams ->
-                    onPlaylistClick(browseCategoryRoute(id, nextParams))
-                }
+                onCategoryClick = onCategoryClick
             )
         } else if (loading) {
             ShimmerHost {
