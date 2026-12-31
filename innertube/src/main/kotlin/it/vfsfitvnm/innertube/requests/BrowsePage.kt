@@ -292,11 +292,24 @@ private fun parseBrowseItem(element: JsonElement): Innertube.Item? {
  * Parse server shelves independently. This is intentionally more tolerant than decoding the
  * complete response into one Kotlin model: YouTube frequently adds unrelated renderer fields.
  */
-private fun parseBrowseSections(root: JsonElement): List<MusicBrowseSection> {
-    // YouTube Music has changed the nesting of Home shelves across clients.
-    // Search the complete response tree for supported shelf renderers instead of
-    // assuming every shelf is a direct child of sectionListRenderer.contents.
-    val contents = root.descendants().mapNotNull { node ->
+private fun parseBrowseSections(root: JsonElement, homeFeed: Boolean = false): List<MusicBrowseSection> {
+    // MetroList Home reads only the section-list's direct carousel shelves. A recursive
+    // renderer scan also picks up nested/secondary shelves and makes BlinkPlay show
+    // categories that are not part of MetroList's Home response.
+    val homeContents: List<JsonElement> = if (homeFeed) {
+        val sectionList = runCatching {
+            val rootObject = root.jsonObject
+            rootObject["contents"]?.jsonObject
+                ?.get("singleColumnBrowseResultsRenderer")?.jsonObject
+                ?.get("tabs")?.jsonArray?.firstOrNull()?.jsonObject
+                ?.get("tabRenderer")?.jsonObject?.get("content")?.jsonObject
+                ?.get("sectionListRenderer")?.jsonObject
+                ?: rootObject["continuationContents"]?.jsonObject
+                    ?.get("sectionListContinuation")?.jsonObject
+        }.getOrNull()
+        sectionList?.get("contents")?.let { runCatching { it.jsonArray.toList() }.getOrNull() }.orEmpty()
+    } else emptyList()
+    val contents = (if (homeFeed) homeContents.asSequence() else root.descendants()).mapNotNull { node ->
         val obj = node as? JsonObject ?: return@mapNotNull null
         when {
             obj.containsKey("musicCarouselShelfRenderer") ||
@@ -473,7 +486,7 @@ suspend fun Innertube.browsePage(body: BrowseBody) = runCatchingNonCancellable {
         browseResponseJson.decodeFromJsonElement(BrowseResponse.serializer(), root)
     }.getOrNull()
 
-    val parsedSections = parseBrowseSections(root)
+    val parsedSections = parseBrowseSections(root, homeFeed = body.browseId == MUSIC_HOME_BROWSE_ID || body.continuation != null)
     if (parsedSections.isEmpty()) {
         // Keep a compact structural diagnostic so an empty feed can be distinguished
         // from an API response that changed shape or returned a consent/error page.
