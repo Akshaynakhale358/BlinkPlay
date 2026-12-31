@@ -80,8 +80,8 @@ internal fun MetroListHomeFeed(
         } else {
             allSpeedDialCandidates.take(8)
         }
-        val displayedItemKeys = remember(speedDialItems) {
-            speedDialItems.map(Innertube.Item::key).toMutableSet()
+        val displayedItemKeys = mutableSetOf<String>().apply {
+            addAll(speedDialItems.map(Innertube.Item::key))
         }
         fun toggleSpeedDialPin(item: Innertube.Item) {
             val key = item.key
@@ -202,46 +202,74 @@ internal fun MetroListHomeFeed(
                         )
                     }
                 }
-                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    items(items = supportedItems, key = { item -> index.toString() + "_" + item.key }) { item ->
-                        when (item) {
-                            is Innertube.SongItem -> SongCard(
-                                song = item,
-                                thumbnailSizePx = songThumbnailSizePx,
-                                thumbnailSizeDp = songThumbnailSizeDp,
-                                modifier = Modifier.width(260.dp).combinedClickable(
-                                    onClick = { onSongClick(item) },
-                                    onLongClick = { onSongLongClick(item) }
+                val isCollectionGrid = supportedItems.all {
+                    it is Innertube.AlbumItem || it is Innertube.ArtistItem || it is Innertube.PlaylistItem
+                }
+                if (isCollectionGrid) {
+                    LazyHorizontalGrid(
+                        rows = GridCells.Fixed(2),
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth().height(songThumbnailSizeDp * 2 + 64.dp)
+                    ) {
+                        gridItems(supportedItems, key = { item -> index.toString() + "_grid_" + item.key }) { item ->
+                            when (item) {
+                                is Innertube.AlbumItem -> AlbumCard(
+                                    album = item,
+                                    thumbnailSizePx = songThumbnailSizePx,
+                                    thumbnailSizeDp = songThumbnailSizeDp,
+                                    modifier = Modifier.width(170.dp).clickable { item.info?.endpoint?.browseId?.let(onAlbumClick) }
                                 )
-                            )
-                            is Innertube.AlbumItem -> AlbumCard(
-                                album = item,
-                                thumbnailSizePx = songThumbnailSizePx,
-                                thumbnailSizeDp = songThumbnailSizeDp,
-                                modifier = Modifier.width(190.dp).combinedClickable(
-                                    onClick = { item.info?.endpoint?.browseId?.let(onAlbumClick) },
-                                    onLongClick = {}
+                                is Innertube.ArtistItem -> ArtistCard(
+                                    artist = item,
+                                    thumbnailSizePx = songThumbnailSizePx,
+                                    thumbnailSizeDp = songThumbnailSizeDp,
+                                    modifier = Modifier.width(150.dp).clickable { item.info?.endpoint?.browseId?.let(onArtistClick) }
                                 )
-                            )
-                            is Innertube.ArtistItem -> ArtistCard(
-                                artist = item,
-                                thumbnailSizePx = songThumbnailSizePx,
-                                thumbnailSizeDp = songThumbnailSizeDp,
-                                modifier = Modifier.width(150.dp).combinedClickable(
-                                    onClick = { item.info?.endpoint?.browseId?.let(onArtistClick) },
-                                    onLongClick = {}
+                                is Innertube.PlaylistItem -> PlaylistCard(
+                                    playlist = item,
+                                    thumbnailSizePx = songThumbnailSizePx,
+                                    thumbnailSizeDp = songThumbnailSizeDp,
+                                    modifier = Modifier.width(170.dp).clickable { item.info?.endpoint?.browseId?.let(onPlaylistClick) }
                                 )
-                            )
-                            is Innertube.PlaylistItem -> PlaylistCard(
-                                playlist = item,
-                                thumbnailSizePx = songThumbnailSizePx,
-                                thumbnailSizeDp = songThumbnailSizeDp,
-                                modifier = Modifier.width(190.dp).combinedClickable(
-                                    onClick = { item.info?.endpoint?.browseId?.let(onPlaylistClick) },
-                                    onLongClick = {}
+                                else -> Unit
+                            }
+                        }
+                    }
+                } else {
+                    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                        items(items = supportedItems, key = { item -> index.toString() + "_" + item.key }) { item ->
+                            when (item) {
+                                is Innertube.SongItem -> SongCard(
+                                    song = item,
+                                    thumbnailSizePx = songThumbnailSizePx,
+                                    thumbnailSizeDp = songThumbnailSizeDp,
+                                    modifier = Modifier.width(260.dp).combinedClickable(
+                                        onClick = { onSongClick(item) },
+                                        onLongClick = { onSongLongClick(item) }
+                                    )
                                 )
-                            )
-                            else -> Unit
+                                is Innertube.AlbumItem -> AlbumCard(
+                                    album = item,
+                                    thumbnailSizePx = songThumbnailSizePx,
+                                    thumbnailSizeDp = songThumbnailSizeDp,
+                                    modifier = Modifier.width(190.dp).clickable { item.info?.endpoint?.browseId?.let(onAlbumClick) }
+                                )
+                                is Innertube.ArtistItem -> ArtistCard(
+                                    artist = item,
+                                    thumbnailSizePx = songThumbnailSizePx,
+                                    thumbnailSizeDp = songThumbnailSizeDp,
+                                    modifier = Modifier.width(150.dp).clickable { item.info?.endpoint?.browseId?.let(onArtistClick) }
+                                )
+                                is Innertube.PlaylistItem -> PlaylistCard(
+                                    playlist = item,
+                                    thumbnailSizePx = songThumbnailSizePx,
+                                    thumbnailSizeDp = songThumbnailSizeDp,
+                                    modifier = Modifier.width(190.dp).clickable { item.info?.endpoint?.browseId?.let(onPlaylistClick) }
+                                )
+                                else -> Unit
+                            }
                         }
                     }
                 }
