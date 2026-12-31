@@ -312,12 +312,13 @@ private fun parseBrowseSections(root: JsonElement, homeFeed: Boolean = false): L
     val contents = (if (homeFeed) homeContents.asSequence() else root.descendants()).mapNotNull { node ->
         val obj = node as? JsonObject ?: return@mapNotNull null
         when {
-            obj.containsKey("musicCarouselShelfRenderer") ||
+            (homeFeed && obj.containsKey("musicCarouselShelfRenderer")) ||
+                (!homeFeed && (obj.containsKey("musicCarouselShelfRenderer") ||
                 obj.containsKey("musicImmersiveCarouselShelfRenderer") ||
                 obj.containsKey("musicShelfRenderer") ||
                 obj.containsKey("musicPlaylistShelfRenderer") ||
                 obj.containsKey("musicCardShelfRenderer") ||
-                obj.containsKey("gridRenderer") -> obj
+                obj.containsKey("gridRenderer"))) -> obj
             else -> null
         }
     }.toList()
