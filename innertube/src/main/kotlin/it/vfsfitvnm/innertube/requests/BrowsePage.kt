@@ -51,9 +51,9 @@ data class MusicBrowseSection(
      */
     val identityKey: String
         get() = if (browseId != null || params != null) {
-            "endpoint|$title|\${browseId.orEmpty()}|\${params.orEmpty()}"
+            "endpoint|$title|${browseId.orEmpty()}|${params.orEmpty()}"
         } else {
-            "content|$title|\${items.firstOrNull()?.key.orEmpty()}"
+            "content|$title|${items.firstOrNull()?.key.orEmpty()}"
         }
 }
 
