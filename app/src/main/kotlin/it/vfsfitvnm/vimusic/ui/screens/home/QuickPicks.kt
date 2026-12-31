@@ -149,13 +149,13 @@ fun QuickPicks(
         loadError = false
         try {
             val result = withContext(Dispatchers.IO) {
-                Innertube.musicDiscovery(forceRefresh = refreshToken > 0)
+                Innertube.musicHomePage()
                     ?.getOrElse { throw it }
             }
             // Quick Picks must show MetroList's Home response only.
             // Never substitute Explore/search-generated categories when Home is empty.
-            val home = result?.home?.sections.orEmpty()
-            homeContinuation = result?.home?.continuation
+            val home = result?.sections.orEmpty()
+            homeContinuation = result?.continuation
             val fresh = home.distinctBy(
                 it.vfsfitvnm.innertube.requests.MusicBrowseSection::identityKey
             )
