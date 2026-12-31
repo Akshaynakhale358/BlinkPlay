@@ -1,7 +1,10 @@
 package it.vfsfitvnm.vimusic.ui.screens.home
 
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -35,22 +38,49 @@ internal fun MetroListHomeFeed(
     onAlbumClick: (String) -> Unit,
     onArtistClick: (String) -> Unit,
     onPlaylistClick: (String) -> Unit,
+    onCategoryClick: (String, String?) -> Unit,
 ) {
     val (_, typography) = LocalAppearance.current
     Column(modifier = Modifier.fillMaxWidth()) {
+        // MetroList's shelf builder avoids repeating the same recording across
+        // adjacent recommendation shelves and never renders video-only shelves.
+        val displayedItemKeys = mutableSetOf<String>()
+        val videoShelfTitle = Regex("video|shorts|watch|music clips", RegexOption.IGNORE_CASE)
         sections.forEachIndexed { index, section ->
-            val supportedItems = section.items.filter {
-                it is Innertube.SongItem || it is Innertube.AlbumItem ||
-                    it is Innertube.ArtistItem || it is Innertube.PlaylistItem
-            }.distinctBy(Innertube.Item::key)
+            val supportedItems = if (videoShelfTitle.containsMatchIn(section.title)) {
+                emptyList()
+            } else {
+                section.items.asSequence()
+                    .filter {
+                        it is Innertube.SongItem || it is Innertube.AlbumItem ||
+                            it is Innertube.ArtistItem || it is Innertube.PlaylistItem
+                    }
+                    .distinctBy(Innertube.Item::key)
+                    .filter { displayedItemKeys.add(it.key) }
+                    .toList()
+            }
 
             if (section.title.isNotBlank() && supportedItems.isNotEmpty()) {
-                BasicText(
-                    text = section.title,
-                    style = typography.s.semiBold,
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 10.dp)
-                )
-                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    BasicText(
+                        text = section.title,
+                        style = typography.s.semiBold,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (!section.browseId.isNullOrBlank()) {
+                        BasicText(
+                            text = "VIEW ALL",
+                            style = typography.s.semiBold,
+                            modifier = Modifier
+                                .clickable { onCategoryClick(section.browseId, section.params) }
+                                .padding(start = 12.dp, top = 3.dp, bottom = 3.dp)
+                        )
+                    }
+                }
+                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                     items(items = supportedItems, key = { item -> index.toString() + "_" + item.key }) { item ->
                         when (item) {
                             is Innertube.SongItem -> SongCard(
