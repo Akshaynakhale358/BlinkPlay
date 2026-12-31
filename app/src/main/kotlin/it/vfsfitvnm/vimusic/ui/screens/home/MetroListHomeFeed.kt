@@ -43,6 +43,8 @@ internal fun MetroListHomeFeed(
     onArtistClick: (String) -> Unit,
     onPlaylistClick: (String) -> Unit,
     onCategoryClick: (String, String?) -> Unit,
+    loadingSectionKeys: Set<String>,
+    onLoadMore: (MusicBrowseSection) -> Unit,
 ) {
     val (_, typography) = LocalAppearance.current
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -195,6 +197,16 @@ internal fun MetroListHomeFeed(
                             else -> Unit
                         }
                     }
+                }
+                if (!section.continuation.isNullOrBlank()) {
+                    val sectionKey = "${section.title}|${section.browseId.orEmpty()}|${section.params.orEmpty()}"
+                    BasicText(
+                        text = if (sectionKey in loadingSectionKeys) "LOADING…" else "LOAD MORE",
+                        style = typography.s.semiBold,
+                        modifier = Modifier
+                            .clickable(enabled = sectionKey !in loadingSectionKeys) { onLoadMore(section) }
+                            .padding(horizontal = 16.dp, vertical = 12.dp)
+                    )
                 }
             }
         }
