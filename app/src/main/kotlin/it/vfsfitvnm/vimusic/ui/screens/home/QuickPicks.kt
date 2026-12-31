@@ -136,6 +136,8 @@ fun QuickPicks(
     var isLoading by remember { mutableStateOf(true) }
     var isRefreshing by remember { mutableStateOf(false) }
     var loadError by remember { mutableStateOf(false) }
+    var homeLoadMoreKeys by remember { mutableStateOf(setOf<String>()) }
+    val homeScope = rememberCoroutineScope()
 
     LaunchedEffect(refreshToken) {
         isLoading = sections.isEmpty()
@@ -217,7 +219,40 @@ fun QuickPicks(
                     onAlbumClick = onAlbumClick,
                     onArtistClick = onArtistClick,
                     onPlaylistClick = onPlaylistClick,
-                    onCategoryClick = onCategoryClick
+                    onCategoryClick = onCategoryClick,
+                    loadingSectionKeys = homeLoadMoreKeys,
+                    onLoadMore = { shelf ->
+                        val continuation = shelf.continuation
+                        val sectionKey = "${shelf.title}|${shelf.browseId.orEmpty()}|${shelf.params.orEmpty()}"
+                        if (!continuation.isNullOrBlank() && sectionKey !in homeLoadMoreKeys) {
+                            homeLoadMoreKeys = homeLoadMoreKeys + sectionKey
+                            homeScope.launch {
+                                try {
+                                    val nextPage = withContext(Dispatchers.IO) {
+                                        Innertube.browseContinuation(
+                                            ContinuationBody(
+                                                context = Context.DefaultWeb.copy(
+                                                    client = Context.DefaultWeb.client.copy(hl = "en", gl = "IN")
+                                                ),
+                                                continuation = continuation
+                                            )
+                                        )?.getOrNull()
+                                    }
+                                    if (nextPage != null) {
+                                        sections = sections.map { current ->
+                                            val currentKey = "${current.title}|${current.browseId.orEmpty()}|${current.params.orEmpty()}"
+                                            if (currentKey == sectionKey) current.copy(
+                                                items = (current.items + nextPage.items).distinctBy(Innertube.Item::key),
+                                                continuation = nextPage.continuation
+                                            ) else current
+                                        }
+                                    }
+                                } finally {
+                                    homeLoadMoreKeys = homeLoadMoreKeys - sectionKey
+                                }
+                            }
+                        }
+                    }
                 )
                 isLoading -> ShimmerHost {
                     repeat(4) { SongItemPlaceholder(thumbnailSizeDp = songSizeDp) }
