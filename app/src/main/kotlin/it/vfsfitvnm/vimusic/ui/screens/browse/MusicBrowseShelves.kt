@@ -32,6 +32,7 @@ fun MusicBrowseShelves(
     onArtistClick: (String) -> Unit,
     onPlaylistClick: (String) -> Unit,
     onCategoryClick: (String, String?) -> Unit,
+    onLoadMore: (MusicBrowseSection) -> Unit,
 ) {
     val (_, typography) = LocalAppearance.current
     val songSize = Dimensions.thumbnails.song
@@ -88,6 +89,13 @@ fun MusicBrowseShelves(
                         else -> Unit
                     }
                 }
+            }
+            if (!section.continuation.isNullOrBlank()) {
+                BasicText(
+                    text = "LOAD MORE",
+                    modifier = Modifier.clickable { onLoadMore(section) }.padding(horizontal = 16.dp, vertical = 12.dp),
+                    style = typography.s.semiBold
+                )
             }
         }
     }

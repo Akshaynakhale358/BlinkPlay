@@ -28,10 +28,12 @@ import it.vfsfitvnm.innertube.Innertube
 import it.vfsfitvnm.innertube.models.Context
 import it.vfsfitvnm.innertube.models.NavigationEndpoint
 import it.vfsfitvnm.innertube.models.bodies.BrowseBody
+import it.vfsfitvnm.innertube.models.bodies.ContinuationBody
 import it.vfsfitvnm.innertube.models.bodies.SearchBody
 import it.vfsfitvnm.innertube.requests.MusicBrowsePage
 import it.vfsfitvnm.innertube.requests.MusicBrowseSection
 import it.vfsfitvnm.innertube.requests.browsePage
+import it.vfsfitvnm.innertube.requests.browseContinuation
 import it.vfsfitvnm.innertube.requests.searchPage
 import it.vfsfitvnm.innertube.utils.from
 import it.vfsfitvnm.vimusic.LocalPlayerAwareWindowInsets
@@ -48,6 +50,8 @@ import it.vfsfitvnm.vimusic.utils.forcePlay
 import it.vfsfitvnm.vimusic.utils.secondary
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableIntStateOf
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalAnimationApi::class)
@@ -63,6 +67,7 @@ fun BrowseCategoryScreen(
     val (colorPalette, typography) = LocalAppearance.current
     val binder = LocalPlayerServiceBinder.current
     val menuState = LocalMenuState.current
+    val coroutineScope = rememberCoroutineScope()
     var page by remember(browseId, params) { mutableStateOf<MusicBrowsePage?>(null) }
     var failed by remember(browseId, params) { mutableStateOf(false) }
     var retryKey by remember(browseId, params) { mutableIntStateOf(0) }
@@ -127,7 +132,33 @@ fun BrowseCategoryScreen(
                 onAlbumClick = onAlbumClick,
                 onArtistClick = onArtistClick,
                 onPlaylistClick = onPlaylistClick,
-                onCategoryClick = onCategoryClick
+                onCategoryClick = onCategoryClick,
+                onLoadMore = { shelf ->
+                    val token = shelf.continuation
+                    if (!token.isNullOrBlank()) {
+                        coroutineScope.launch {
+                            val context = Context.DefaultWeb.copy(
+                                client = Context.DefaultWeb.client.copy(hl = "en", gl = "IN")
+                            )
+                            val nextPage = withContext(Dispatchers.IO) {
+                                Innertube.browseContinuation(ContinuationBody(context = context, continuation = token))
+                            }?.getOrNull()
+                            if (nextPage != null) {
+                                val currentPage = page
+                                if (currentPage != null) {
+                                    page = currentPage.copy(sections = currentPage.sections.map { current ->
+                                        if (current.title == shelf.title && current.browseId == shelf.browseId) {
+                                            current.copy(
+                                                items = (current.items + nextPage.items).distinctBy(Innertube.Item::key),
+                                                continuation = nextPage.continuation
+                                            )
+                                        } else current
+                                    })
+                                }
+                            }
+                        }
+                    }
+                }
             )
         } else if (loading) {
             ShimmerHost {

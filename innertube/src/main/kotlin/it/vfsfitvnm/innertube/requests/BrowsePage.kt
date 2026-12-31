@@ -2,10 +2,13 @@ package it.vfsfitvnm.innertube.requests
 
 import io.ktor.client.call.body
 import io.ktor.client.request.post
+import io.ktor.client.request.headers
 import io.ktor.client.request.setBody
 import it.vfsfitvnm.innertube.Innertube
 import it.vfsfitvnm.innertube.models.BrowseResponse
 import it.vfsfitvnm.innertube.models.Context
+import it.vfsfitvnm.innertube.models.ContinuationResponse
+import it.vfsfitvnm.innertube.models.bodies.ContinuationBody
 import it.vfsfitvnm.innertube.models.GridRenderer
 import it.vfsfitvnm.innertube.models.MusicCarouselShelfRenderer
 import it.vfsfitvnm.innertube.models.MusicShelfRenderer
@@ -13,6 +16,7 @@ import it.vfsfitvnm.innertube.models.MusicTwoRowItemRenderer
 import it.vfsfitvnm.innertube.models.bodies.BrowseBody
 import it.vfsfitvnm.innertube.models.bodies.SearchBody
 import it.vfsfitvnm.innertube.utils.from
+import it.vfsfitvnm.innertube.withCurrentWebClientVersion
 import it.vfsfitvnm.innertube.utils.runCatchingNonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -40,6 +44,11 @@ data class MusicBrowseSection(
 data class MusicBrowsePage(
     val title: String?,
     val sections: List<MusicBrowseSection>,
+)
+
+data class MusicBrowseContinuation(
+    val items: List<Innertube.Item>,
+    val continuation: String?,
 )
 
 data class MusicDiscovery(
@@ -272,6 +281,24 @@ suspend fun Innertube.browsePage(body: BrowseBody) = runCatchingNonCancellable {
         title = response?.header?.musicDetailHeaderRenderer?.title?.text
             ?: response?.header?.musicImmersiveHeaderRenderer?.title?.text,
         sections = parseBrowseSections(root),
+    )
+}
+
+/** Fetch the next page for a server-provided browse shelf continuation. */
+suspend fun Innertube.browseContinuation(body: ContinuationBody) = runCatchingNonCancellable {
+    val requestContext = body.context.withCurrentWebClientVersion()
+    val response = client.post(next) {
+        headers { identify(requestContext) }
+        setBody(body.copy(context = requestContext))
+        mask("continuationContents.musicShelfContinuation(continuations,contents(musicResponsiveListItemRenderer))")
+    }.body<ContinuationResponse>()
+
+    val shelf = response.continuationContents?.musicShelfContinuation
+    MusicBrowseContinuation(
+        items = shelf?.contents.orEmpty().mapNotNull { content ->
+            content.musicResponsiveListItemRenderer?.let(Innertube.SongItem::from)
+        }.distinctBy(Innertube.Item::key),
+        continuation = shelf?.continuations?.firstOrNull()?.nextContinuationData?.continuation
     )
 }
 
