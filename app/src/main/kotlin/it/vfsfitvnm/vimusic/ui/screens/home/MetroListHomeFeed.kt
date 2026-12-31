@@ -60,6 +60,7 @@ internal fun MetroListHomeFeed(
             pinnedKeysPreference.value.split("|||").filter(String::isNotBlank).distinct()
         }
         var editingSpeedDial by remember { mutableStateOf(false) }
+        var recentSurpriseKeys by remember { mutableStateOf(emptyList<String>()) }
         val allSpeedDialCandidates = remember(sections) {
             sections.asSequence()
                 .flatMap { it.items.asSequence() }
@@ -100,6 +101,19 @@ internal fun MetroListHomeFeed(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 BasicText(text = "Speed Dial", style = typography.s.semiBold)
+                BasicText(
+                    text = "SURPRISE",
+                    style = typography.s.semiBold,
+                    modifier = Modifier.clickable(enabled = !editingSpeedDial) {
+                        val songs = allSpeedDialCandidates.filterIsInstance<Innertube.SongItem>()
+                        val freshSongs = songs.filterNot { it.key in recentSurpriseKeys }
+                        val selected = (freshSongs.ifEmpty { songs }).randomOrNull()
+                        if (selected != null) {
+                            recentSurpriseKeys = (recentSurpriseKeys + selected.key).takeLast(3)
+                            onSongClick(selected)
+                        }
+                    }
+                )
                 BasicText(
                     text = if (editingSpeedDial) "DONE" else "EDIT",
                     style = typography.s.semiBold,
