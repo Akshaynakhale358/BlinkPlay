@@ -70,6 +70,7 @@ import it.vfsfitvnm.innertube.requests.searchPage
 import it.vfsfitvnm.innertube.requests.playlistPage
 import it.vfsfitvnm.innertube.requests.relatedPage
 import it.vfsfitvnm.innertube.requests.musicDiscovery
+import it.vfsfitvnm.innertube.requests.musicHomeContinuation
 import it.vfsfitvnm.innertube.requests.musicHomePage
 import it.vfsfitvnm.innertube.requests.musicExplorePage
 import it.vfsfitvnm.innertube.requests.browseSection
