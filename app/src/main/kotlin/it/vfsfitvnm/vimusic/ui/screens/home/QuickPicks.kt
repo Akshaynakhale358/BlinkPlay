@@ -261,7 +261,7 @@ fun QuickPicks(
                     loadingSectionKeys = homeLoadMoreKeys,
                     onLoadMore = { shelf ->
                         val continuation = shelf.continuation
-                        val sectionKey = "${shelf.title}|${shelf.browseId.orEmpty()}|${shelf.params.orEmpty()}"
+                        val sectionKey = shelf.identityKey
                         if (!continuation.isNullOrBlank() && sectionKey !in homeLoadMoreKeys) {
                             homeLoadMoreKeys = homeLoadMoreKeys + sectionKey
                             homeScope.launch {
@@ -278,7 +278,7 @@ fun QuickPicks(
                                     }
                                     if (nextPage != null) {
                                         sections = sections.map { current ->
-                                            val currentKey = "${current.title}|${current.browseId.orEmpty()}|${current.params.orEmpty()}"
+                                            val currentKey = current.identityKey
                                             if (currentKey == sectionKey) current.copy(
                                                 items = (current.items + nextPage.items).distinctBy(Innertube.Item::key),
                                                 continuation = nextPage.continuation
