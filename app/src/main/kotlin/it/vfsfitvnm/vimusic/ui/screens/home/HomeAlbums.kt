@@ -45,10 +45,7 @@ import androidx.compose.ui.unit.dp
 import it.vfsfitvnm.innertube.Innertube
 import it.vfsfitvnm.innertube.models.Context
 import it.vfsfitvnm.innertube.models.bodies.BrowseBody
-import it.vfsfitvnm.innertube.models.bodies.ContinuationBody
-import it.vfsfitvnm.innertube.models.bodies.SearchBody
 import it.vfsfitvnm.innertube.requests.albumPage
-import it.vfsfitvnm.innertube.requests.searchPage
 import it.vfsfitvnm.innertube.requests.musicHomePage
 import it.vfsfitvnm.innertube.requests.musicExplorePage
 import it.vfsfitvnm.innertube.requests.MusicBrowseSection
@@ -66,7 +63,6 @@ import it.vfsfitvnm.vimusic.utils.forcePlayFromBeginning
 import it.vfsfitvnm.vimusic.utils.semiBold
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -120,8 +116,6 @@ fun HomeAlbums(
     var refreshKey by remember { mutableIntStateOf(0) }
     var shelfAlbums by remember { mutableStateOf<Map<String, List<Innertube.AlbumItem>>>(emptyMap()) }
     var previouslyShownAlbumIds by remember { mutableStateOf<Set<String>>(emptySet()) }
-    val refreshSearchPhrases = listOf("latest newly released", "new albums released this month", "recent popular new")
-    val refreshSearchPhrase = refreshSearchPhrases[refreshKey.mod(refreshSearchPhrases.size)]
     var loading by remember { mutableStateOf(true) }
     var selectedShelf by remember { mutableStateOf<AlbumShelf?>(null) }
     var serverAlbumShelves by remember { mutableStateOf<List<AlbumShelf>>(emptyList()) }
