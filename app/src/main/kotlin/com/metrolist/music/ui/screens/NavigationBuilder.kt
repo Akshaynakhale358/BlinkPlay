@@ -16,6 +16,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
@@ -32,6 +34,14 @@ import com.metrolist.music.ui.screens.artist.ArtistSongsScreen
 import com.metrolist.music.ui.screens.equalizer.EqScreen
 import com.metrolist.music.ui.screens.equalizer.wizard.WizardScreen
 import com.metrolist.music.ui.screens.library.LibraryScreen
+import com.metrolist.music.ui.screens.library.LibrarySongsScreen
+import com.metrolist.music.ui.screens.library.LibraryAlbumsScreen
+import com.metrolist.music.ui.screens.library.LibraryArtistsScreen
+import com.metrolist.music.ui.screens.library.LibraryPlaylistsScreen
+import com.metrolist.music.constants.LibraryViewType
+import com.metrolist.music.constants.PlaylistViewTypeKey
+import com.metrolist.music.ui.screens.podcast.BlinkPlayPodcastScreen
+import com.metrolist.music.utils.rememberEnumPreference
 import com.metrolist.music.ui.screens.playlist.AutoPlaylistScreen
 import com.metrolist.music.ui.screens.playlist.CachePlaylistScreen
 import com.metrolist.music.ui.screens.playlist.LocalPlaylistScreen
@@ -75,6 +85,32 @@ fun NavGraphBuilder.navigationBuilder(
 ) {
     composable(Screens.Home.route) {
         HomeScreen(snackbarHostState = snackbarHostState)
+    }
+
+    composable(Screens.Songs.route) {
+        MoodAndGenresScreen(navController = navController)
+    }
+
+    composable(Screens.Albums.route) {
+        LibraryAlbumsScreen(navController = navController, onDeselect = {})
+    }
+
+    composable(Screens.Artists.route) {
+        LibraryArtistsScreen(navController = navController, onDeselect = {})
+    }
+
+    composable(Screens.Playlists.route) {
+        val (viewType, onViewTypeChange) = rememberEnumPreference(PlaylistViewTypeKey, LibraryViewType.GRID)
+        LibraryPlaylistsScreen(
+            navController = navController,
+            filterContent = {},
+            viewType = viewType,
+            onViewTypeChange = onViewTypeChange,
+        )
+    }
+
+    composable(Screens.Podcasts.route) {
+        BlinkPlayPodcastScreen(homeResetKey = 0)
     }
 
     composable(Screens.Search.route) { backStackEntry ->
