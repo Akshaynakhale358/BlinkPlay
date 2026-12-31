@@ -155,10 +155,12 @@ fun HomeArtistList(
     }
 
     LaunchedEffect(gridState, selectedCategory, refreshToken) {
-        snapshotFlow { gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }
-            .distinctUntilChanged()
-            .collect { lastVisible ->
-                if (!loading && !loadingMore && artists.isNotEmpty() && lastVisible >= artists.size - 4) {
+        snapshotFlow {
+            val lastVisible = gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+            Triple(lastVisible, artists.size, loading || loadingMore)
+        }.distinctUntilChanged()
+            .collect { (lastVisible, artistCount, isBusy) ->
+                if (!isBusy && artistCount > 0 && lastVisible >= artistCount - 4) {
                     val nextSection = browseSections.firstOrNull { section ->
                         "${section.browseId}|${section.params.orEmpty()}" !in loadedBrowseKeys
                     }
