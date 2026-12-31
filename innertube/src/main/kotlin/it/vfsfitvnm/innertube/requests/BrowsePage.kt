@@ -192,6 +192,20 @@ private fun readShelfEndpoint(shelf: JsonObject): Pair<String?, String?> {
     return readBrowseEndpoint(moreButton ?: titleEndpoint ?: shelf["navigationEndpoint"])
 }
 
+/** Collect item renderers at any depth inside a shelf. YouTube Music can wrap shelf
+ * contents in horizontalListRenderer / sectionListRenderer instead of exposing a
+ * direct contents or items array. MetroList's renderer walk handles these wrappers.
+ */
+private fun parseShelfItems(element: JsonElement?): List<Innertube.Item> {
+    if (element == null) return emptyList()
+    return element.descendants().mapNotNull { node ->
+        val obj = node as? JsonObject ?: return@mapNotNull null
+        if (obj.containsKey("musicResponsiveListItemRenderer") ||
+            obj.containsKey("musicTwoRowItemRenderer")
+        ) parseBrowseItem(obj) else null
+    }.distinctBy(Innertube.Item::key)
+}
+
 private fun parseBrowseItem(element: JsonElement): Innertube.Item? {
     // MetroList unwraps renderer wrappers before parsing. YouTube sometimes inserts
     // additional item wrappers, so search this item subtree for the first supported renderer.
@@ -265,9 +279,7 @@ private fun parseBrowseSections(root: JsonElement): List<MusicBrowseSection> {
             }.getOrNull()
             val (browseId, params) = readBrowseEndpoint(moreButtonEndpoint ?: titleEndpoint)
                 .let { pair -> if (pair.first != null || pair.second != null) pair else readShelfEndpoint(carousel ?: content) }
-            val items = (carousel?.get("contents") ?: carousel?.get("items"))
-                ?.let { runCatching { it.jsonArray }.getOrNull() }
-                .orEmpty().mapNotNull(::parseBrowseItem).distinctBy(Innertube.Item::key)
+            val items = parseShelfItems(carouselElement)
             if (items.isNotEmpty()) {
                 return@mapNotNull MusicBrowseSection(
                     title = title?.takeIf(String::isNotBlank) ?: "Music",
@@ -287,8 +299,7 @@ private fun parseBrowseSections(root: JsonElement): List<MusicBrowseSection> {
             val endpointElement = cardElement["onTap"] ?: cardHeader?.get("moreContentButton")
             val (browseId, params) = readBrowseEndpoint(endpointElement)
             .let { pair -> if (pair.first != null || pair.second != null) pair else readShelfEndpoint(cardElement) }
-            val items = cardElement["contents"]?.let { runCatching { it.jsonArray }.getOrNull() }
-                .orEmpty().mapNotNull(::parseBrowseItem).distinctBy(Innertube.Item::key)
+            val items = parseShelfItems(cardElement)
             if (items.isNotEmpty()) {
                 return@mapNotNull MusicBrowseSection(
                     title = title?.takeIf(String::isNotBlank) ?: "Music",
@@ -305,9 +316,7 @@ private fun parseBrowseSections(root: JsonElement): List<MusicBrowseSection> {
             val shelf = shelfElement as? JsonObject
             val title = shelf?.let(::readShelfTitle)
             val (browseId, params) = shelf?.let(::readShelfEndpoint) ?: (null to null)
-            val items = (shelf?.get("contents") ?: shelf?.get("items"))
-                ?.let { runCatching { it.jsonArray }.getOrNull() }
-                .orEmpty().mapNotNull(::parseBrowseItem).distinctBy(Innertube.Item::key)
+            val items = parseShelfItems(shelfElement)
             // MetroList retains valid untitled shelves; dropping them made the entire feed
             // appear empty whenever YouTube moved a title into a typed header renderer.
             if (items.isNotEmpty()) {
@@ -330,9 +339,7 @@ private fun parseBrowseSections(root: JsonElement): List<MusicBrowseSection> {
             val title = readText(gridHeader?.get("title"))
                 ?: readText(grid?.get("title"))
                 ?: readText(header?.get("title"))
-            val items = (grid?.get("items") ?: grid?.get("contents"))
-                ?.let { runCatching { it.jsonArray }.getOrNull() }
-                .orEmpty().mapNotNull(::parseBrowseItem).distinctBy(Innertube.Item::key)
+            val items = parseShelfItems(gridElement)
             if (items.isNotEmpty()) {
                 val (browseId, params) = grid?.let(::readShelfEndpoint) ?: (null to null)
                 return@mapNotNull MusicBrowseSection(
