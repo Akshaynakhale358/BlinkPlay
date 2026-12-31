@@ -53,37 +53,9 @@ internal fun MetroListHomeFeed(
     onLoadMore: (MusicBrowseSection) -> Unit,
 ) {
     val (_, typography) = LocalAppearance.current
-    val hiddenSectionsPreference = rememberPreference("metroListHomeHiddenSections", "")
-    val sectionOrderPreference = rememberPreference("metroListHomeSectionOrder", "")
-    val hiddenSectionKeys = remember(hiddenSectionsPreference.value) {
-        hiddenSectionsPreference.value.split("|||").filter(String::isNotBlank).toSet()
-    }
-    val savedSectionOrder = remember(sectionOrderPreference.value) {
-        sectionOrderPreference.value.split("|||").filter(String::isNotBlank)
-    }
-    var editingHomeSections by remember { mutableStateOf(false) }
-    // Use a content-aware key so same-titled Home shelves remain independent,
-    // matching MetroList's behavior of retaining each server carousel.
-    val sectionIdentityKey: (MusicBrowseSection) -> String = MusicBrowseSection::identityKey
-    val visibleSections = remember(sections, hiddenSectionKeys, savedSectionOrder) {
-        sections.filterNot { sectionIdentityKey(it) in hiddenSectionKeys }
-            .sortedBy { section ->
-                val position = savedSectionOrder.indexOf(sectionIdentityKey(section))
-                if (position < 0) Int.MAX_VALUE else position
-            }
-    }
+    // Do not hide, reorder, or cap Home shelves locally. MetroList renders every
+    // section in the exact order returned by YouTube Music.
     Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.End
-        ) {
-            BasicText(
-                text = if (editingHomeSections) "DONE" else "CUSTOMIZE HOME",
-                style = typography.s.semiBold,
-                modifier = Modifier.clickable { editingHomeSections = !editingHomeSections }
-                    .padding(vertical = 6.dp)
-            )
-        }
         // MetroList-inspired persistent Speed Dial. Users can pin/unpin up to 27
         // audio items; the ordered selection survives app restarts in preferences.
         val pinnedKeysPreference = rememberPreference("metroListSpeedDialPinnedKeys", "")
@@ -245,7 +217,7 @@ internal fun MetroListHomeFeed(
 
         // Keep MetroList's recommendation order, suppress duplicate audio items,
         // and omit video-only shelves entirely.
-        visibleSections.forEachIndexed { index, section ->
+        sections.forEachIndexed { index, section ->
             val supportedItems = section.items.asSequence()
                 .filter {
                     it is Innertube.SongItem || it is Innertube.AlbumItem ||
@@ -266,51 +238,13 @@ internal fun MetroListHomeFeed(
                         modifier = Modifier.weight(1f)
                     )
                     val categoryBrowseId = section.browseId
-                    if (!categoryBrowseId.isNullOrBlank() && !editingHomeSections) {
+                    if (!categoryBrowseId.isNullOrBlank()) {
                         BasicText(
                             text = "VIEW ALL",
                             style = typography.s.semiBold,
                             modifier = Modifier
                                 .clickable { onCategoryClick(categoryBrowseId, section.params) }
                                 .padding(start = 12.dp, top = 3.dp, bottom = 3.dp)
-                        )
-                    }
-                    if (editingHomeSections) {
-                        BasicText(
-                            text = "HIDE",
-                            style = typography.s.semiBold,
-                            modifier = Modifier.clickable {
-                                hiddenSectionsPreference.value =
-                                    (hiddenSectionKeys + sectionIdentityKey(section)).joinToString("|||")
-                            }.padding(start = 10.dp, top = 3.dp, bottom = 3.dp)
-                        )
-                        BasicText(
-                            text = "↑",
-                            style = typography.s.semiBold,
-                            modifier = Modifier.clickable {
-                                val current = visibleSections.map(sectionKey).toMutableList()
-                                val position = current.indexOf(sectionIdentityKey(section))
-                                if (position > 0) {
-                                    val previous = current[position - 1]
-                                    current[position - 1] = current[position]
-                                    current[position] = previous
-                                    sectionOrderPreference.value = current.joinToString("|||")
-                                }
-                            }.padding(start = 8.dp, top = 3.dp, bottom = 3.dp)
-                        )
-                        BasicText(
-                            text = "↓",
-                            style = typography.s.semiBold,
-                            modifier = Modifier.clickable {
-                                val current = visibleSections.map(sectionKey).toMutableList()
-                                val position = current.indexOf(sectionIdentityKey(section))
-                                if (position >= 0 && position < current.lastIndex) {
-                                    val next = current[position + 1]
-                                    current[position + 1] = current[position]
-                                    current[position] = next
-                                    sectionOrderPreference.value = current.joinToString("|||")
-                                }
-                            }.padding(start = 8.dp, top = 3.dp, bottom = 3.dp)
                         )
                     }
                 }
