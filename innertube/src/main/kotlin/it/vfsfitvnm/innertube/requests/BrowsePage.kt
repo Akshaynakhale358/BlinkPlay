@@ -152,17 +152,19 @@ private fun readShelfContinuation(element: JsonElement): String? =
     }
 
 /** Home uses a section-list continuation, separate from each shelf's song continuation. */
-private fun readPageContinuation(root: JsonElement): String? =
-    root.descendants().mapNotNull { node ->
-        runCatching {
-            val continuations = node.jsonObject["continuations"]?.jsonArray ?: return@runCatching null
-            continuations.firstNotNullOfOrNull { entry ->
-                val obj = entry.jsonObject
-                readText(obj["nextContinuationData"]?.jsonObject?.get("continuation"))
-                    ?: readText(obj["reloadContinuationData"]?.jsonObject?.get("continuation"))
-            }
-        }.getOrNull()
-    }.firstOrNull()
+private fun readPageContinuation(root: JsonElement): String? {
+    val sectionList = root.descendants().mapNotNull { node ->
+        val obj = node as? JsonObject ?: return@mapNotNull null
+        (obj["sectionListRenderer"] ?: obj["sectionListContinuation"]) as? JsonObject
+    }.firstOrNull() ?: return null
+    val continuations = sectionList["continuations"] as? JsonArray ?: return null
+    return continuations.firstNotNullOfOrNull { entry ->
+        val obj = entry as? JsonObject ?: return@firstNotNullOfOrNull null
+        val next = obj["nextContinuationData"] as? JsonObject
+        val reload = obj["reloadContinuationData"] as? JsonObject
+        readText(next?.get("continuation")) ?: readText(reload?.get("continuation"))
+    }
+}
 
 /** MetroList reads titles from the shelf's typed header renderers, not only shelf.title. */
 private fun readShelfTitle(shelf: JsonObject): String? {
