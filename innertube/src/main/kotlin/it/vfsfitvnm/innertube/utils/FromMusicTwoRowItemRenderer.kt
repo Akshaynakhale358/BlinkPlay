@@ -2,6 +2,10 @@ package it.vfsfitvnm.innertube.utils
 
 import it.vfsfitvnm.innertube.Innertube
 import it.vfsfitvnm.innertube.models.MusicTwoRowItemRenderer
+import it.vfsfitvnm.innertube.models.NavigationEndpoint
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.jsonObject
 
 private fun MusicTwoRowItemRenderer.bestThumbnail() =
     listOfNotNull(
@@ -10,13 +14,28 @@ private fun MusicTwoRowItemRenderer.bestThumbnail() =
         thumbnailRenderer?.musicAnimatedThumbnailRenderer?.backupRenderer?.thumbnail?.thumbnails,
     ).flatten().maxByOrNull { (it.width ?: 0) * (it.height ?: 0) }
 
+private fun MusicTwoRowItemRenderer.episodeWatchEndpoint(): NavigationEndpoint.Endpoint.Watch? =
+    runCatching {
+        val playNavigationEndpoint = thumbnailOverlay?.jsonObject
+            ?.get("musicItemThumbnailOverlayRenderer")?.jsonObject
+            ?.get("content")?.jsonObject
+            ?.get("musicPlayButtonRenderer")?.jsonObject
+            ?.get("playNavigationEndpoint")?.jsonObject
+        val watchEndpoint = playNavigationEndpoint?.get("watchEndpoint") ?: return null
+        Json { ignoreUnknownKeys = true }.decodeFromJsonElement(
+            NavigationEndpoint.Endpoint.Watch.serializer(),
+            watchEndpoint
+        )
+    }.getOrNull()
+
 fun Innertube.SongItem.Companion.from(renderer: MusicTwoRowItemRenderer): Innertube.SongItem? {
-    // MetroList Home shelves also return songs as musicTwoRowItemRenderer.
+    // MetroList Home shelves also return songs and podcast episodes as two-row items.
     // The old BlinkPlay adapter only handled this renderer as Album/Artist/Playlist,
     // so valid song shelves were discarded before reaching the UI.
     val titleRun = renderer.title?.runs?.firstOrNull()
     val watchEndpoint = renderer.navigationEndpoint?.watchEndpoint
         ?: titleRun?.navigationEndpoint?.watchEndpoint
+        ?: renderer.episodeWatchEndpoint()
     if (watchEndpoint?.videoId.isNullOrBlank()) return null
 
     val subtitleRuns = renderer.subtitle?.runs.orEmpty()
