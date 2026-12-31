@@ -1,114 +1,349 @@
 <div align="center">
-    <img src="./app/src/main/ic_launcher-playstore.png" width="128" height="128" style="display: block; margin: 0 auto"/>
-    <h1>BlinkPlayPodcast</h1>
-    <p>An Android application for streaming music from YouTube Music</p>
+
+<img src="fastlane/metadata/android/en-US/images/icon.png" alt="Metrolist app icon" width="200" />
+
+# Metrolist
+
+### YouTube Music client for Android
+
+<br/>
+
+<a href="https://www.blacksmith.sh">
+  <img src="assets/blacksmith-powered.png" alt="CI powered by Blacksmith" width="280" />
+</a>
+
+<br/>
+<br/>
+
+[![Latest release](https://img.shields.io/github/v/release/MetrolistGroup/Metrolist?style=for-the-badge&labelColor=0d1117)](https://github.com/MetrolistGroup/Metrolist/releases)
+[![License](https://img.shields.io/github/license/MetrolistGroup/metrolist?style=for-the-badge&labelColor=0d1117)](https://github.com/MetrolistGroup/Metrolist/blob/main/LICENSE)
+[![Downloads](https://img.shields.io/github/downloads/MetrolistGroup/Metrolist/total?style=for-the-badge&labelColor=0d1117)](https://github.com/MetrolistGroup/Metrolist/releases)
+
+<br/>
+
+[![Discord](https://img.shields.io/badge/Discord-%235865F2.svg?style=for-the-badge&logo=discord&logoColor=white&labelColor=0d1117)](https://dsc.gg/metrolist)
+[![Telegram](https://img.shields.io/badge/Telegram-2CA5E0?style=for-the-badge&logo=telegram&logoColor=white&labelColor=0d1117)](https://t.me/metrolistapp)
+
+<br/>
+
+[**Download**](#download-now) · [**Features**](#features) · [**Translate**](#translations) · [**FAQ**](#faq) · [**Support**](#support-the-project)
+
+</div>
+
+> [!WARNING]
+> # MAINTENANCE MODE
+> Metrolist is currently in maintenance mode. This means we will only be fixing bugs and making minor improvements. Please do not submit PRs for new features or major changes, as they will not be accepted.  
+> The app is **NOT** dead, please stay tuned for updates on our discord (found above).
+
+> [!WARNING]
+> **Regional Restriction** - If YouTube Music is unavailable in your region, this app will not work without a **VPN or proxy** connecting to a supported region.
+
+---
+
+<div align="center">
+
+<h1><a id="screenshots"></a>Screenshots</h1>
+
+<img src="fastlane/metadata/android/en-US/images/screenshots/screenshot_1.png" alt="Home screen" width="30%" />
+<img src="fastlane/metadata/android/en-US/images/screenshots/screenshot_2.png" alt="Artist screen" width="30%" />
+<img src="fastlane/metadata/android/en-US/images/screenshots/screenshot_3.png" alt="Recognize music screen" width="30%" />
+<img src="fastlane/metadata/android/en-US/images/screenshots/screenshot_4.png" alt="Listen together screen" width="30%" />
+<img src="fastlane/metadata/android/en-US/images/screenshots/screenshot_5.png" alt="Player screen" width="30%" />
+<img src="fastlane/metadata/android/en-US/images/screenshots/screenshot_6.png" alt="Player lyrics screen" width="30%" />
+
 </div>
 
 ---
 
-> **This is a fork.** The original [vfsfitvnm/ViMusic](https://github.com/vfsfitvnm/ViMusic) was
-> archived, and by then it had stopped playing music: YouTube began answering the client it used
-> with `LOGIN_REQUIRED`. This fork brings playback back and continues from there.
->
-> No Google account, no sign-in, no Play Services, no Firebase.
+<div align="center">
 
-<p align="center">
-  <img src="./fastlane/metadata/android/en-US/images/phoneScreenshots/1.jpg" width="30%" />
-  <img src="./fastlane/metadata/android/en-US/images/phoneScreenshots/2.jpg" width="30%" />
-  <img src="./fastlane/metadata/android/en-US/images/phoneScreenshots/3.jpg" width="30%" />
+<h1><a id="features"></a>Features</h1>
 
-  <img src="./fastlane/metadata/android/en-US/images/phoneScreenshots/4.jpg" width="30%" />
-  <img src="./fastlane/metadata/android/en-US/images/phoneScreenshots/5.jpg" width="30%" />
-  <img src="./fastlane/metadata/android/en-US/images/phoneScreenshots/6.jpg" width="30%" />
-</p>
+<table>
+  <tr>
+    <td width="50%" valign="top">
 
-## What is different from upstream
-
-**Playback works again.** Three things have to line up now, and all three are done without an
-account: a session-bound proof-of-origin token on the `/player` request, the signature timestamp
-taken from YouTube's player script, and the deciphered `sig` and de-throttled `n` on the stream URL.
-
-**The cipher repairs itself.** YouTube rotates its player script every week or two, and the two
-entry points it needs are minified closure locals with no stable name to match on. Rather than look
-them up in a list that someone has to keep updating, the app *runs* candidates against the player
-and keeps whichever one actually descrambles — see
-[`cipher_discovery.js`](./app/src/main/assets/cipher_discovery.js). A curated registry is still
-consulted, but only as a backstop when discovery finds nothing.
-
-**Android Auto rebuilt.** Four browse tabs (the car shows no more than four), grouped shortcuts,
-artwork grids, offline badges, and shuffle / repeat / start-radio / like controls on the
-now-playing screen.
-
-**Search shows real results as you type.** YouTube's suggestion endpoint returns query completions
-*and* the entities it ranks — the artist, their songs, their playlists. Only the completions were
-being read. Both are shown now, and where YouTube omits an artist row for a smaller artist, one is
-rebuilt from the song credits.
-
-**Artwork is sharp.** Thumbnails were being served at 60 pixels and upscaled everywhere, because
-the resize helper did not recognise the image host YouTube now returns.
-
-**Library screens reflect what you play.** Artists and Albums used to list only what had been
-explicitly bookmarked, which for most people is nothing at all.
-
-Also modernised throughout: AGP 8.13, Kotlin 2.3, Compose BOM 2026.06, Media3 1.11, Room 2.8, KSP
-in place of kapt.
-
-## Music + Podcast Features
-
-Music features are inherited from BlinkPlay. Podcast features from AntennaPod are planned for a later port; they are not integrated in this initial copy.
-
-## Features
-- Play (almost) any song or video from YouTube Music
+#### Playback
+- Stream any song or video from YouTube Music
 - Background playback
-- Cache audio chunks for offline playback
-- Search for songs, albums, artists, videos and playlists
-- Bookmark artists and albums
-- Import playlists
-- Fetch, display and edit song lyrics, plain or synchronised
-- Local playlist management
-- Reorder songs in a playlist or the queue
-- Light / Dark / Dynamic theme
+- Download & cache for offline use
 - Skip silence
 - Sleep timer
+
+</td>
+    <td width="50%" valign="top">
+
+#### Audio
 - Audio normalization
-- Android Auto
-- Persistent queue
-- Open YouTube/YouTube Music links (`watch`, `playlist`, `channel`)
+- Tempo & pitch control
+- Equalizer
+- Crossfade
 
-## Installation
+</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
 
-Builds are published on this repository's Releases page. This fork is not on F-Droid or
-IzzyOnDroid; the badges that used to be here pointed at the upstream project and would have
-installed a different application.
+#### Lyrics & Discovery
+- Live synced lyrics
+- AI-powered lyrics translation
+- Personalized quick picks
+- Search songs, albums, artists, videos, and playlists
 
-## Acknowledgments
+</td>
+    <td width="50%" valign="top">
 
-This fork stands on other people's work, all of it GPL-3.0 like this project:
+#### Library & Account
+- Full library management
+- Local playlists
+- Import playlists
+- Reorder songs in playlist or queue
+- YouTube Music account login
+- Sync songs, artists, albums, and playlists
 
-- [**vfsfitvnm/ViMusic**](https://github.com/vfsfitvnm/ViMusic) — the original application. Nearly
-  everything here is still theirs.
-- [**Metrolist**](https://github.com/mostafaalagamy/Metrolist) — the proof-of-origin token
-  implementation in `app/src/main/kotlin/.../service/potoken/` is ported from it.
-- [**zemer-cipher**](https://github.com/ZemerTeam/zemer-cipher) — the player registry format
-  (`app/src/main/assets/player_configs.json`) and the shape of the `n`-transform wrapper.
-- [**YouTube-Internal-Clients**](https://github.com/zerodytrash/YouTube-Internal-Clients): A python
-  script that discovers hidden YouTube API clients. Just a research project.
-- [**ionicons**](https://github.com/ionic-team/ionicons): Premium hand-crafted icons built by Ionic,
-  for Ionic apps and web apps everywhere.
+</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
 
-<a href="https://www.flaticon.com/authors/ilham-fitrotul-hayat" title="music icons">App icon based on icon created by Ilham Fitrotul Hayat - Flaticon</a>
+#### Social
+- Listen together with friends in real-time
+- Last.fm integration for scrobbling
+- Safe Discord Rich Presence
 
-## License
+</td>
+    <td width="50%" valign="top">
 
-GPL-3.0, inherited from the original project. See [LICENSE](./LICENSE).
+#### Interface
+- Home screen widget
+- Light / Dark / Black / Dynamic theme modes
+- Dynamic color + 19 preset color palettes
+- Built with Material 3
 
-## Disclaimer
-This project and its contents are not affiliated with, funded, authorized, endorsed by, or in any way associated with YouTube, Google LLC or any of its affiliates and subsidiaries.
+</td>
+  </tr>
+</table>
 
-Any trademark, service mark, trade name, or other intellectual property rights used in this project are owned by the respective owners.
+</div>
 
-## Support
+---
 
-This project is free and open source. If it is useful to you, you can support my work with a donation:
+<div align="center">
 
-[![Donate using Liberapay](https://liberapay.com/assets/widgets/donate.svg)](https://liberapay.com/majorcoder1/donate)
+<h1><a id="download-now"></a>Download Now</h1>
+
+<h2>Stable Release</h2>
+
+<table>
+  <tr>
+    <th align="center">Obtainium</th>
+    <th align="center">IzzyOnDroid</th>
+  </tr>
+  <tr>
+    <td align="center">
+      <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/MetrolistGroup/Metrolist/">
+        <img src="assets/badges/obtainium.svg" alt="Add Metrolist to Obtainium" height="100">
+      </a>
+    </td>
+    <td align="center">
+      <a href="https://apt.izzysoft.de/fdroid/index/apk/com.metrolist.music">
+        <img src="assets/badges/izzyondroid.svg" alt="Get Metrolist on IzzyOnDroid" height="100">
+      </a>
+    </td>
+  </tr>
+  <tr>
+    <th align="center">OpenAPK</th>
+    <th align="center">GitHub</th>
+  </tr>
+  <tr>
+    <td align="center">
+      <a href="https://www.openapk.net/metrolist/com.metrolist.music/">
+        <img src="assets/badges/openapk.svg" alt="Get Metrolist on OpenAPK" height="100">
+      </a>
+    </td>
+    <td align="center">
+      <a href="https://github.com/MetrolistGroup/Metrolist/releases/latest/download/Metrolist.apk">
+        <img src="assets/badges/github-stable.svg" alt="Get the stable Metrolist release on GitHub" height="100">
+      </a>
+    </td>
+  </tr>
+</table>
+
+<h2>Nightly Build</h2>
+
+<table>
+  <tr>
+    <th align="center">GitHub</th>
+  </tr>
+  <tr>
+    <td align="center">
+      <a href="https://github.com/MetrolistGroup/Metrolist/releases/download/nightly/Metrolist-with-Google-Cast.apk">
+        <img src="assets/badges/github-nightly.svg" alt="Get the Metrolist nightly build on GitHub" height="120">
+      </a>
+    </td>
+  </tr>
+</table>
+
+</div>
+
+---
+
+<div align="center">
+
+<h1><a id="faq"></a>FAQ</h1>
+
+<h3>Got questions? Check out our <a href="https://metrolist.cc/#faq">FAQ page</a> for answers to the most common ones.</h3>
+
+</div>
+
+---
+
+<div align="center">
+
+<h1><a id="translations"></a>Translations</h1>
+
+[![Translation status](https://img.shields.io/weblate/progress/metrolist?style=for-the-badge&labelColor=0d1117)](https://hosted.weblate.org/engage/metrolist/)
+
+<h3>We use Weblate to translate Metrolist. <a href="https://hosted.weblate.org/projects/Metrolist/">Help us bring Metrolist to more people!</a></h3>
+
+<a href="https://hosted.weblate.org/projects/Metrolist/">
+  <img src="https://hosted.weblate.org/widget/Metrolist/horizontal-auto.svg" alt="Translation status" />
+</a>
+
+<h3>Thank you! Every translation makes Metrolist a little more accessible to someone, somewhere in the world.</h3>
+
+</div>
+
+---
+
+<div align="center">
+
+<h1><a id="support-the-project"></a>Support the Project</h1>
+
+<h3>Metrolist is free and open-source. If it brings you joy, consider supporting its development!</h3>
+
+#### Monero (XMR)
+
+<img src="assets/XMR.png" alt="Monero QR code" width="150" />
+
+```text
+44XjSELSWcgJTZiCKzjpCQWyXhokrH9RqH3rpp35FkSKi57T25hniHWHQNhLeXyFn3DDYqufmfRB1iEtENerZpJc7xJCcqt
+```
+
+#### Buy Me a Coffee
+
+<a href="https://www.buymeacoffee.com/mostafaalagamy">
+  <img src="assets/buymeacoffee.png" alt="Buy Me a Coffee" width="150" />
+</a>
+
+</div>
+
+---
+
+<div align="center">
+
+<h1>Special Thanks</h1>
+
+<h3>Metrolist stands on the shoulders of incredible open-source work.</h3>
+
+<h3>Main Inspirations</h3>
+
+<table>
+  <thead>
+    <tr>
+      <th align="center">Project</th>
+      <th align="center">Authors</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td align="center"><strong>InnerTune</strong></td>
+      <td align="center"><a href="https://github.com/z-huang">Zion Huang</a> · <a href="https://github.com/Malopieds">Malopieds</a></td>
+    </tr>
+    <tr>
+      <td align="center"><strong>OuterTune</strong></td>
+      <td align="center"><a href="https://github.com/DD3Boh">Davide Garberi</a> · <a href="https://github.com/mikooomich">Michael Zh</a></td>
+    </tr>
+  </tbody>
+</table>
+
+<h3>Libraries & Integrations</h3>
+
+<table>
+  <thead>
+    <tr>
+      <th align="center">Project</th>
+      <th align="center">Contribution</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td align="center"><a href="https://better-lyrics.boidu.dev"><strong>Better Lyrics</strong></a></td>
+      <td>Time-synced lyrics with word-by-word highlighting & YouTube Music integration</td>
+    </tr>
+    <tr>
+      <td align="center"><a href="https://github.com/MetrolistGroup/metroserver"><strong>metroserver</strong></a></td>
+      <td>Listen-together real-time backend</td>
+    </tr>
+    <tr>
+      <td align="center"><a href="https://github.com/aleksey-saenko/MusicRecognizer"><strong>MusicRecognizer</strong></a></td>
+      <td>Music recognition feature & Shazam API integration</td>
+    </tr>
+    <tr>
+      <td align="center"><a href="https://github.com/ZemerTeam/zemer-cipher"><strong>zemer-cipher</strong></a></td>
+      <td>YouTube cipher deobfuscation and PoToken generation</td>
+    </tr>
+    <tr>
+      <td align="center"><a href="https://www.blacksmith.sh"><strong>Blacksmith</strong></a></td>
+      <td>High-performance GitHub Actions runners powering our CI</td>
+    </tr>
+  </tbody>
+</table>
+
+<br/>
+
+<a href="https://www.blacksmith.sh">
+  <img src="assets/blacksmith-powered.png" alt="CI powered by Blacksmith" width="280" />
+</a>
+
+<h3>We also thank the entire open-source community! For every library, tool, and API that powers this project.</h3>
+
+</div>
+
+---
+
+<div align="center">
+
+<h1>Contributors</h1>
+
+<h3>This project wouldn't exist without these amazing people!</h3>
+
+<a href="https://github.com/MetrolistGroup/Metrolist/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=MetrolistGroup/Metrolist" alt="Contributors" />
+</a>
+
+</div>
+
+---
+
+<div align="center">
+
+<h1>Disclaimer</h1>
+
+This project is **not affiliated with, funded, authorized, endorsed by, or in any way associated** with YouTube, Google LLC, Metrolist Group LLC, or any of their affiliates and subsidiaries.
+
+All trademarks, service marks, and intellectual property rights referenced in this project belong to their respective owners.
+
+</div>
+
+---
+
+<div align="center">
+
+<br/>
+
+**Made with ❤️ by [Mo Agamy](https://github.com/mostafaalagamy)**
+
+**This project stands with Palestine 🇵🇸**
+
+</div>

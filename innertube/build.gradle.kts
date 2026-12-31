@@ -1,33 +1,41 @@
 plugins {
-    alias(libs.plugins.kotlin.jvm)
+    id("com.android.library")
     alias(libs.plugins.kotlin.serialization)
 }
 
-java {
-    sourceCompatibility = JavaVersion.VERSION_17
-    targetCompatibility = JavaVersion.VERSION_17
-}
+android {
+    namespace = "com.metrolist.innertube"
+    compileSdk = 37
 
-kotlin {
-    compilerOptions {
-        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    defaultConfig {
+        minSdk = 26
+    }
+
+    compileOptions {
+        isCoreLibraryDesugaringEnabled = true
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
     }
 }
 
-sourceSets.all {
-    java.srcDir("src/$name/kotlin")
+kotlin {
+    jvmToolchain(21)
 }
 
 dependencies {
-    implementation(project(":ktor-client-brotli"))
-
+    if (providers.gradleProperty("useMavenLocalInnerTubeX").isPresent) {
+        api("com.github.MetrolistGroup:innertubex:${libs.versions.innertubex.get()}")
+    } else {
+        api(libs.innertubex)
+    }
     implementation(libs.ktor.client.core)
     implementation(libs.ktor.client.okhttp)
     implementation(libs.ktor.client.content.negotiation)
-    implementation(libs.ktor.client.encoding)
     implementation(libs.ktor.serialization.json)
-    implementation(libs.serialization.json)
-    implementation(libs.kotlin.coroutines)
-
+    implementation(libs.ktor.client.encoding)
+    implementation(libs.timber)
     testImplementation(libs.junit)
+    testImplementation(libs.ktor.client.mock)
+
+    coreLibraryDesugaring(libs.desugaring)
 }

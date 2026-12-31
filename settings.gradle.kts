@@ -1,12 +1,10 @@
+@file:Suppress("UnstableApiUsage")
+
+val useMavenLocalInnerTubeX = providers.gradleProperty("useMavenLocalInnerTubeX").isPresent
+
 pluginManagement {
-    resolutionStrategy {
-        eachPlugin {
-            if (requested.id.id == "org.jetbrains.kotlin.jvm") {
-                useModule("org.jetbrains.kotlin:kotlin-gradle-plugin:${requested.version}")
-            }
-        }
-    }
     repositories {
+        mavenLocal()
         google()
         mavenCentral()
         gradlePluginPortal()
@@ -17,17 +15,28 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
 
     repositories {
+        exclusiveContent {
+            forRepository {
+                if (useMavenLocalInnerTubeX) mavenLocal() else maven("https://jitpack.io")
+            }
+            filter {
+                if (useMavenLocalInnerTubeX) {
+                    includeModule("com.github.MetrolistGroup", "innertubex")
+                    includeModule("com.github.MetrolistGroup", "innertubex-android")
+                    includeModule("com.github.MetrolistGroup", "innertubex-desktop")
+                } else {
+                    includeGroup("com.github.MetrolistGroup.innertubex")
+                }
+            }
+        }
         google()
         mavenCentral()
+        maven { setUrl("https://jitpack.io") }
+        maven { setUrl("https://maven.aliyun.com/repository/public") }
     }
 }
 
-rootProject.name = "BlinkPlayPodcast"
-
+// F-Droid doesn't support foojay-resolver plugin
+rootProject.name = "Metrolist"
 include(":app")
-include(":compose-routing")
-include(":compose-reordering")
-include(":compose-persist")
 include(":innertube")
-include(":ktor-client-brotli")
-include(":kugou")
